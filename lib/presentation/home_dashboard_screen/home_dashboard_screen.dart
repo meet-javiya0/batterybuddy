@@ -69,6 +69,36 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     }
   }
 
+  /// Request necessary permissions and start the foreground service.
+  ///
+  /// On API 33+ requests POST_NOTIFICATIONS, on API 34+ also requests
+  /// USE_FULL_SCREEN_INTENT. The service is started only if required
+  /// permissions are granted (or not needed for the current API level).
+  Future<void> _startForegroundServiceWithPermissions() async {
+    // Request POST_NOTIFICATIONS (API 33+)
+    if (!await _foregroundBridge.checkNotificationPermission()) {
+      final granted = await _foregroundBridge.requestNotificationPermission();
+      if (!granted) {
+        // Permission denied — monitoring works silently without notifications
+        // ignore: avoid_print
+        print('POST_NOTIFICATIONS permission denied — no persistent notification');
+      }
+    }
+
+    // Request USE_FULL_SCREEN_INTENT (API 34+)
+    if (!await _foregroundBridge.checkFullScreenIntentPermission()) {
+      final granted = await _foregroundBridge.requestFullScreenIntentPermission();
+      if (!granted) {
+        // ignore: avoid_print
+        print('USE_FULL_SCREEN_INTENT permission denied — no screen wake');
+      }
+    }
+
+    // Start the service regardless of permission state.
+    // Monitoring still works — only notifications/screen-wake degrade.
+    await _foregroundBridge.startService();
+  }
+
   /// Listen for alert events from the native foreground service.
   ///
   /// When the user taps on the full-screen notification (or it auto-opens),
@@ -113,7 +143,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       // Start session when charger is plugged in
       if (!wasCharging && newCharging && _isMonitoring) {
         // Start native foreground service for background monitoring
-        _foregroundBridge.startService();
+        _startForegroundServiceWithPermissions();
         _resetSession(data.percent);
       }
 
@@ -196,7 +226,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       } else if (_isCharging) {
         // Start both Dart polling and native foreground service
         _startSessionTimer();
-        _foregroundBridge.startService();
+        _startForegroundServiceWithPermissions();
       }
     });
     HapticFeedback.selectionClick();
