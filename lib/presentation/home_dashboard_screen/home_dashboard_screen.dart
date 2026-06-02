@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_export.dart';
+import '../../main.dart' show foregroundBridge;
 import '../../services/battery_service.dart';
 import './widgets/battery_arc_widget.dart';
 import './widgets/charging_stats_row_widget.dart';
@@ -24,6 +26,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   final BatteryService _batteryService = BatteryService();
   StreamSubscription<BatteryData>? _batterySub;
 
+  // ── Foreground service bridge (native monitoring) ─────────────────────────
+  // Uses the shared instance from main.dart (initialized early for cold-start
+  // alert handling).
+  final ForegroundServiceBridge _foregroundBridge = foregroundBridge;
+  StreamSubscription<Map<String, dynamic>>? _alertFromNotifSub;
+
   // ── Live state (populated from device) ───────────────────────────────────
   int _batteryPercent = 0;
   bool _isCharging = false;
@@ -33,6 +41,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   int _voltage = 0; // mV
   int _cycleCount = -1;
   int _androidSdkVersion = 0;
+
+  // ── Foreground service guard ───────────────────────────────────────────────
+  bool _foregroundServiceRunning = false;
 
   // ── Session tracking ──────────────────────────────────────────────────────
   bool _isMonitoring = true;
@@ -47,8 +58,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   @override
   void initState() {
     super.initState();
+    _listenForAlertFromNotification();
     _loadThreshold().then((_) {
       _startBatteryService();
+    });
+    // Restore service-running flag if native service was already active
+    _foregroundBridge.isServiceRunning().then((running) {
+      if (mounted) {
+        setState(() {
+          _foregroundServiceRunning = running;
+        });
+      }
     });
   }
 
@@ -59,6 +79,64 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         _alertThreshold = prefs.getInt('alertThreshold') ?? 80;
       });
     }
+  }
+
+  /// Request necessary permissions and start the foreground service.
+  ///
+  /// On API 33+ requests POST_NOTIFICATIONS, on API 34+ also requests
+  /// USE_FULL_SCREEN_INTENT. The service is started only if required
+  /// permissions are granted (or not needed for the current API level).
+  Future<void> _startForegroundServiceWithPermissions() async {
+    // Request POST_NOTIFICATIONS (API 33+)
+    if (!await _foregroundBridge.checkNotificationPermission()) {
+      final result = await _foregroundBridge.requestNotificationPermission();
+      if (result == 'need_rationale') {
+        // Permission previously denied — show in-app explanation before re-requesting
+        final bool? userWantsToRetry = await _showNotificationRationaleDialog();
+        if (userWantsToRetry == true) {
+          final retryResult = await _foregroundBridge.requestNotificationPermission();
+          if (retryResult != true) {
+            debugPrint('POST_NOTIFICATIONS permission denied after rationale — no persistent notification');
+          }
+        }
+      } else if (result != true) {
+        // Permission denied — monitoring works silently without notifications
+        debugPrint('POST_NOTIFICATIONS permission denied — no persistent notification');
+      }
+    }
+
+    // Request USE_FULL_SCREEN_INTENT (API 34+)
+    if (!await _foregroundBridge.checkFullScreenIntentPermission()) {
+      final granted = await _foregroundBridge.requestFullScreenIntentPermission();
+      if (!granted) {
+        debugPrint('USE_FULL_SCREEN_INTENT permission denied — no screen wake');
+      }
+    }
+
+    // Start the service regardless of permission state.
+    // Monitoring still works — only notifications/screen-wake degrade.
+    await _foregroundBridge.startService();
+    if (mounted) {
+      setState(() {
+        _foregroundServiceRunning = true;
+      });
+    }
+  }
+
+  /// Listen for alert events from the native foreground service.
+  ///
+  /// When the user taps on the full-screen notification (or it auto-opens),
+  /// the native side sends an [onAlertFromNotification] event via the
+  /// MethodChannel. This handler navigates to the alert screen.
+  void _listenForAlertFromNotification() {
+    _alertFromNotifSub = _foregroundBridge.alertStream.listen((alertData) {
+      if (!mounted) return;
+      setState(() {
+        _alertTriggered = true;
+        _alertNavigating = true;
+      });
+      _triggerAlert();
+    });
   }
 
   void _startBatteryService() {
@@ -88,12 +166,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
       // Start session when charger is plugged in
       if (!wasCharging && newCharging && _isMonitoring) {
+        // Start native foreground service for background monitoring
+        _startForegroundServiceWithPermissions();
         _resetSession(data.percent);
       }
 
       // Stop session timer when charger removed; also reset alert so it
       // can fire again next charging session
       if (wasCharging && !newCharging) {
+        // Stop native foreground service — no need to monitor when not charging
+        _foregroundBridge.stopService();
+        if (mounted) {
+          setState(() {
+            _foregroundServiceRunning = false;
+          });
+        }
         _sessionTimer?.cancel();
         _alertTriggered = false;
         _alertNavigating = false;
@@ -123,6 +210,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   }
 
   void _checkThreshold() {
+    // Skip Flutter-side alert when the native foreground service is running
+    // to avoid duplicate alerts from both monitoring paths.
+    if (_foregroundServiceRunning) return;
+
     if (_batteryPercent >= _alertThreshold &&
         _isMonitoring &&
         _isCharging &&
@@ -157,14 +248,46 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         });
   }
 
+  /// Show an in-app dialog explaining why the notification permission is needed.
+  /// Returns `true` if the user wants to retry, `false` otherwise.
+  Future<bool> _showNotificationRationaleDialog() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Notifications needed'),
+        content: const Text(
+          'BatteryBuddy needs notification permission to show a persistent '
+          'monitoring notification and to wake the screen when your battery '
+          'reaches the target charge level.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Skip'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Allow'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   void _toggleMonitoring() {
     setState(() {
       _isMonitoring = !_isMonitoring;
       if (!_isMonitoring) {
+        // Stop both Dart polling and native foreground service
         _sessionTimer?.cancel();
+        _foregroundBridge.stopService();
+        _foregroundServiceRunning = false;
         // Don't reset _alertTriggered here — only reset on charger unplug
       } else if (_isCharging) {
+        // Start both Dart polling and native foreground service
         _startSessionTimer();
+        _startForegroundServiceWithPermissions();
       }
     });
     HapticFeedback.selectionClick();
@@ -174,7 +297,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   void dispose() {
     _sessionTimer?.cancel();
     _batterySub?.cancel();
+    _alertFromNotifSub?.cancel();
     _batteryService.dispose();
+    _foregroundBridge.dispose();
     super.dispose();
   }
 
