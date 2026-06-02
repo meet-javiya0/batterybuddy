@@ -1,7 +1,6 @@
 package com.example.batterybuddy
 
 import android.Manifest
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -145,10 +144,7 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "stopService" -> {
-                        val intent = Intent(this, BatteryForegroundService::class.java).apply {
-                            action = BatteryForegroundService.ACTION_STOP
-                        }
-                        startService(intent)
+                        stopService(Intent(this, BatteryForegroundService::class.java))
                         result.success(true)
                     }
                     "dismissAlert" -> {
@@ -159,8 +155,7 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "isServiceRunning" -> {
-                        val isRunning = isServiceRunning(BatteryForegroundService::class.java)
-                        result.success(isRunning)
+                        result.success(BatteryForegroundService.isRunning)
                     }
                     "getAlertFiredState" -> {
                         val prefs = getSharedPreferences("batterybuddy_prefs", MODE_PRIVATE)
@@ -174,11 +169,16 @@ class MainActivity : FlutterActivity() {
                         if (hasNotificationPermission()) {
                             result.success(true)
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            pendingPermissionResult = result
-                            requestPermissions(
-                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                                PERMISSION_REQUEST_CODE
-                            )
+                            if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                                // Permission previously denied — return a special value so Flutter can show rationale
+                                result.success("need_rationale")
+                            } else {
+                                pendingPermissionResult = result
+                                requestPermissions(
+                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                    PERMISSION_REQUEST_CODE
+                                )
+                            }
                         } else {
                             // API < 33 — permission implicitly granted
                             result.success(true)
@@ -274,14 +274,6 @@ class MainActivity : FlutterActivity() {
             callback.success(granted)
             pendingPermissionResult = null
         }
-    }
-
-    // ── Service check ────────────────────────────────────────────────────────
-
-    private fun isServiceRunning(serviceClass: Class<*>): Boolean {
-        val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-        return manager.getRunningServices(Integer.MAX_VALUE)
-            .any { it.service.className == serviceClass.name }
     }
 
     // ── Sound management (existing) ──────────────────────────────────────────

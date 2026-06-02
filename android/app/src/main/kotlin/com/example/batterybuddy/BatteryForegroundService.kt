@@ -6,11 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
-import androidx.core.app.NotificationCompat
 
 /**
  * Android foreground service that monitors battery level even when the app
@@ -19,7 +15,7 @@ import androidx.core.app.NotificationCompat
  * Lifecycle:
  *  - Created by [MainActivity] via MethodChannel
  *  - Runs foreground with persistent notification (required for API 26+)
- *  - Polls battery level every 15s via Handler
+ *  - Listens for [ACTION_BATTERY_CHANGED] via BroadcastReceiver for near-instant updates
  *  - Fires full-screen notification intent when threshold reached
  *  - Starts/stops on power connect/disconnect
  *  - Uses START_STICKY to auto-restart if OS kills it
@@ -30,6 +26,11 @@ class BatteryForegroundService : Service() {
         const val ACTION_STOP = "com.batterybuddy.action.STOP"
         const val ACTION_DISMISS_ALERT = "com.batterybuddy.action.DISMISS_ALERT"
         const val NOTIFICATION_ID = 1001
+
+        /** Tracks whether this service is currently running (replaces deprecated getRunningServices). */
+        @JvmStatic
+        var isRunning = false
+            private set
     }
 
     // ── State ────────────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@ class BatteryForegroundService : Service() {
 
     // ── Components ───────────────────────────────────────────────────────────
     private lateinit var notificationHelper: AlertNotificationHelper
-    private var pollHandler: Handler? = null
+    private var batteryReceiver: BroadcastReceiver? = null
     private var powerReceiver: BroadcastReceiver? = null
 
     // SharedPreferences shared with Flutter side
@@ -53,8 +54,8 @@ class BatteryForegroundService : Service() {
         super.onCreate()
         notificationHelper = AlertNotificationHelper(this)
         notificationHelper.createNotificationChannels()
+        registerBatteryReceiver()
         registerPowerReceiver()
-        pollHandler = Handler(Looper.getMainLooper())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -69,7 +70,7 @@ class BatteryForegroundService : Service() {
                 // Start as foreground service with persistent notification
                 val notification = notificationHelper.buildPersistentNotification()
                 startForeground(NOTIFICATION_ID, notification)
-                startPolling()
+                isRunning = true
             }
         }
         return START_STICKY
@@ -78,13 +79,17 @@ class BatteryForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        isRunning = false
+
+        // Unregister battery receiver
+        try {
+            batteryReceiver?.let { unregisterReceiver(it) }
+        } catch (_: Exception) {}
+
         // Unregister power receiver
         try {
             powerReceiver?.let { unregisterReceiver(it) }
         } catch (_: Exception) {}
-
-        // Stop polling
-        pollHandler?.removeCallbacksAndMessages(null)
 
         // Cancel all notifications
         notificationHelper.cancelAll()
@@ -92,26 +97,23 @@ class BatteryForegroundService : Service() {
         super.onDestroy()
     }
 
-    // ── Polling ──────────────────────────────────────────────────────────────
+    // ── Battery Receiver ─────────────────────────────────────────────────────
 
-    private fun startPolling() {
-        pollHandler?.post(object : Runnable {
-            override fun run() {
-                checkBattery()
-                pollHandler?.postDelayed(this, 15000L)
+    private fun registerBatteryReceiver() {
+        batteryReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                onBatteryChanged(intent)
             }
-        })
+        }
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     }
 
-    private fun checkBattery() {
-        val batteryStatus = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            ?: return
-
-        val level = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
-        val scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+    private fun onBatteryChanged(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val percent = level * 100 / scale
 
-        val plugged = batteryStatus.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
         val charging = plugged != 0
 
         currentBatteryPercent = percent
