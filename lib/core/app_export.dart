@@ -8,3 +8,4 @@ export '../widgets/loading_skeleton_widget.dart';
 export '../widgets/status_badge_widget.dart';
 export '../theme/app_theme.dart';
 export '../routes/app_routes.dart';
+export '../services/foreground_service_bridge.dart';
