@@ -4,8 +4,18 @@ import 'package:sizer/sizer.dart';
 import '../core/app_export.dart';
 import '../widgets/custom_error_widget.dart';
 
+/// Bridge to the native Android foreground service — initialized early so it
+/// can receive alert events from notification taps even during cold start.
+final ForegroundServiceBridge foregroundBridge = ForegroundServiceBridge();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize the foreground service bridge early so it can receive
+  // onAlertFromNotification events from the native side before any
+  // widgets are mounted (e.g., when app is cold-started from a
+  // full-screen notification intent).
+  await foregroundBridge.init();
 
   bool hasShownError = false;
 

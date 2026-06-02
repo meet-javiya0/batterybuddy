@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../../core/app_export.dart';
+import '../../main.dart' show foregroundBridge;
 import './widgets/alert_hero_widget.dart';
 import './widgets/alert_session_summary_widget.dart';
 import './widgets/stop_alert_button_widget.dart';
@@ -27,6 +28,7 @@ class AlertScreen extends StatefulWidget {
 
 class _AlertScreenState extends State<AlertScreen> {
   static const _soundChannel = MethodChannel('com.batterybuddy/alert_sound');
+  final ForegroundServiceBridge _foregroundBridge = foregroundBridge;
 
   Timer? _alertTimer;
   int _alertElapsedSeconds = 0;
@@ -74,6 +76,7 @@ class _AlertScreenState extends State<AlertScreen> {
     setState(() => _alertStopped = true);
     _alertTimer?.cancel();
     _stopAlertSound();
+    _foregroundBridge.dismissAlert();
     HapticFeedback.mediumImpact();
   }
 

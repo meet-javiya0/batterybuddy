@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_export.dart';
+import '../../main.dart' show foregroundBridge;
 import '../../services/battery_service.dart';
 import './widgets/battery_arc_widget.dart';
 import './widgets/charging_stats_row_widget.dart';
@@ -23,6 +24,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   // ── Real battery service ──────────────────────────────────────────────────
   final BatteryService _batteryService = BatteryService();
   StreamSubscription<BatteryData>? _batterySub;
+
+  // ── Foreground service bridge (native monitoring) ─────────────────────────
+  // Uses the shared instance from main.dart (initialized early for cold-start
+  // alert handling).
+  final ForegroundServiceBridge _foregroundBridge = foregroundBridge;
+  StreamSubscription<Map<String, dynamic>>? _alertFromNotifSub;
 
   // ── Live state (populated from device) ───────────────────────────────────
   int _batteryPercent = 0;
@@ -47,6 +54,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   @override
   void initState() {
     super.initState();
+    _listenForAlertFromNotification();
     _loadThreshold().then((_) {
       _startBatteryService();
     });
@@ -59,6 +67,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         _alertThreshold = prefs.getInt('alertThreshold') ?? 80;
       });
     }
+  }
+
+  /// Listen for alert events from the native foreground service.
+  ///
+  /// When the user taps on the full-screen notification (or it auto-opens),
+  /// the native side sends an [onAlertFromNotification] event via the
+  /// MethodChannel. This handler navigates to the alert screen.
+  void _listenForAlertFromNotification() {
+    _alertFromNotifSub = _foregroundBridge.alertStream.listen((alertData) {
+      if (!mounted) return;
+      setState(() {
+        _alertTriggered = true;
+        _alertNavigating = true;
+      });
+      _triggerAlert();
+    });
   }
 
   void _startBatteryService() {
@@ -88,12 +112,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
       // Start session when charger is plugged in
       if (!wasCharging && newCharging && _isMonitoring) {
+        // Start native foreground service for background monitoring
+        _foregroundBridge.startService();
         _resetSession(data.percent);
       }
 
       // Stop session timer when charger removed; also reset alert so it
       // can fire again next charging session
       if (wasCharging && !newCharging) {
+        // Stop native foreground service — no need to monitor when not charging
+        _foregroundBridge.stopService();
         _sessionTimer?.cancel();
         _alertTriggered = false;
         _alertNavigating = false;
@@ -161,10 +189,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     setState(() {
       _isMonitoring = !_isMonitoring;
       if (!_isMonitoring) {
+        // Stop both Dart polling and native foreground service
         _sessionTimer?.cancel();
+        _foregroundBridge.stopService();
         // Don't reset _alertTriggered here — only reset on charger unplug
       } else if (_isCharging) {
+        // Start both Dart polling and native foreground service
         _startSessionTimer();
+        _foregroundBridge.startService();
       }
     });
     HapticFeedback.selectionClick();
@@ -174,7 +206,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   void dispose() {
     _sessionTimer?.cancel();
     _batterySub?.cancel();
+    _alertFromNotifSub?.cancel();
     _batteryService.dispose();
+    _foregroundBridge.dispose();
     super.dispose();
   }
 
