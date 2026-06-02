@@ -116,6 +116,58 @@ class ForegroundServiceBridge {
     }
   }
 
+  /// Check if the POST_NOTIFICATIONS permission has been granted (API 33+).
+  ///
+  /// Returns `true` if already granted or if running on API < 33
+  /// (where the permission is implicitly granted).
+  Future<bool> checkNotificationPermission() async {
+    try {
+      final result = await channel.invokeMethod<bool>('checkNotificationPermission');
+      return result ?? true;
+    } on PlatformException catch (_) {
+      return true; // Assume granted on error
+    }
+  }
+
+  /// Request the POST_NOTIFICATIONS permission (API 33+).
+  ///
+  /// Returns `true` if the permission was granted, `false` if denied.
+  /// Shows the system permission dialog to the user.
+  Future<bool> requestNotificationPermission() async {
+    try {
+      final result = await channel.invokeMethod<bool>('requestNotificationPermission');
+      return result ?? false;
+    } on PlatformException catch (_) {
+      return false;
+    }
+  }
+
+  /// Check if the USE_FULL_SCREEN_INTENT permission has been granted (API 34+).
+  ///
+  /// Returns `true` if already granted or if running on API < 34
+  /// (where the permission is implicitly granted).
+  Future<bool> checkFullScreenIntentPermission() async {
+    try {
+      final result = await channel.invokeMethod<bool>('checkFullScreenIntentPermission');
+      return result ?? true;
+    } on PlatformException catch (_) {
+      return true; // Assume granted on error
+    }
+  }
+
+  /// Request the USE_FULL_SCREEN_INTENT permission (API 34+).
+  ///
+  /// Returns `true` if the permission was granted, `false` if denied.
+  /// Shows the system permission dialog to the user.
+  Future<bool> requestFullScreenIntentPermission() async {
+    try {
+      final result = await channel.invokeMethod<bool>('requestFullScreenIntentPermission');
+      return result ?? false;
+    } on PlatformException catch (_) {
+      return false;
+    }
+  }
+
   /// Dispose of the bridge, closing the alert stream.
   ///
   /// Call this when the bridge is no longer needed (e.g., in

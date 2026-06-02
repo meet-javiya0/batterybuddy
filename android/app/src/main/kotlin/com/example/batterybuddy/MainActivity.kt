@@ -1,9 +1,11 @@
 package com.example.batterybuddy
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -11,6 +13,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,7 +23,14 @@ class MainActivity : FlutterActivity() {
     private val SOUND_CHANNEL = "com.batterybuddy/alert_sound"
     private val FOREGROUND_CHANNEL = "com.batterybuddy/foreground_svc"
 
+    companion object {
+        private const val PERMISSION_REQUEST_CODE = 100
+    }
+
     private var mediaPlayer: MediaPlayer? = null
+
+    // Pending permission request result callback
+    private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -156,6 +166,42 @@ class MainActivity : FlutterActivity() {
                         val prefs = getSharedPreferences("batterybuddy_prefs", MODE_PRIVATE)
                         result.success(prefs.getBoolean("alertFiredThisSession", false))
                     }
+                    "checkNotificationPermission" -> {
+                        val granted = hasNotificationPermission()
+                        result.success(granted)
+                    }
+                    "requestNotificationPermission" -> {
+                        if (hasNotificationPermission()) {
+                            result.success(true)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pendingPermissionResult = result
+                            requestPermissions(
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                PERMISSION_REQUEST_CODE
+                            )
+                        } else {
+                            // API < 33 — permission implicitly granted
+                            result.success(true)
+                        }
+                    }
+                    "checkFullScreenIntentPermission" -> {
+                        val granted = hasFullScreenIntentPermission()
+                        result.success(granted)
+                    }
+                    "requestFullScreenIntentPermission" -> {
+                        if (hasFullScreenIntentPermission()) {
+                            result.success(true)
+                        } else if (Build.VERSION.SDK_INT >= 34) {
+                            pendingPermissionResult = result
+                            requestPermissions(
+                                arrayOf(Manifest.permission.USE_FULL_SCREEN_INTENT),
+                                PERMISSION_REQUEST_CODE + 1
+                            )
+                        } else {
+                            // API < 34 — permission implicitly granted
+                            result.success(true)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -187,6 +233,46 @@ class MainActivity : FlutterActivity() {
                     "thresholdReached" to intent.getIntExtra("thresholdReached", 80)
                 ))
             }
+        }
+    }
+
+    // ── Permissions ───────────────────────────────────────────────────────────
+
+    /** Check if POST_NOTIFICATIONS permission is granted (API 33+). */
+    private fun hasNotificationPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true // Permission implicitly granted on older versions
+        }
+    }
+
+    /** Check if USE_FULL_SCREEN_INTENT permission is granted (API 34+). */
+    private fun hasFullScreenIntentPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= 34) {
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.USE_FULL_SCREEN_INTENT
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true // Permission implicitly granted on older versions
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
+        val callback = pendingPermissionResult
+        if (callback != null) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            callback.success(granted)
+            pendingPermissionResult = null
         }
     }
 
