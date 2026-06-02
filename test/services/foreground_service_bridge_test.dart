@@ -191,6 +191,116 @@ void main() {
       expect(listener2.length, 1);
     });
 
+    group('permissions', () {
+      test('checkNotificationPermission returns true when granted', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            expect(methodCall.method, 'checkNotificationPermission');
+            return true;
+          },
+        );
+
+        final result = await bridge.checkNotificationPermission();
+        expect(result, true);
+      });
+
+      test('checkNotificationPermission returns false when denied', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            return false;
+          },
+        );
+
+        final result = await bridge.checkNotificationPermission();
+        expect(result, false);
+      });
+
+      test('requestNotificationPermission returns true when granted', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            expect(methodCall.method, 'requestNotificationPermission');
+            return true;
+          },
+        );
+
+        final result = await bridge.requestNotificationPermission();
+        expect(result, true);
+      });
+
+      test('requestNotificationPermission returns false when denied', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            return false;
+          },
+        );
+
+        final result = await bridge.requestNotificationPermission();
+        expect(result, false);
+      });
+
+      test('requestNotificationPermission returns false on PlatformException', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            throw PlatformException(code: 'ERROR', message: 'Test error');
+          },
+        );
+
+        final result = await bridge.requestNotificationPermission();
+        expect(result, false);
+      });
+
+      test('checkFullScreenIntentPermission returns true when granted', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            expect(methodCall.method, 'checkFullScreenIntentPermission');
+            return true;
+          },
+        );
+
+        final result = await bridge.checkFullScreenIntentPermission();
+        expect(result, true);
+      });
+
+      test('requestFullScreenIntentPermission returns true when granted', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            expect(methodCall.method, 'requestFullScreenIntentPermission');
+            return true;
+          },
+        );
+
+        final result = await bridge.requestFullScreenIntentPermission();
+        expect(result, true);
+      });
+
+      test('requestFullScreenIntentPermission returns false on PlatformException', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          ForegroundServiceBridge.channel,
+          (MethodCall methodCall) async {
+            throw PlatformException(code: 'ERROR', message: 'Test error');
+          },
+        );
+
+        final result = await bridge.requestFullScreenIntentPermission();
+        expect(result, false);
+      });
+    });
+
     test('dispose closes alert stream', () async {
       await bridge.init();
       bridge.dispose();
