@@ -1,6 +1,5 @@
 package com.example.batterybuddy
 
-import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
