@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Dart-side bridge to the native Android [BatteryForegroundService].
@@ -52,8 +53,7 @@ class ForegroundServiceBridge {
       await channel.invokeMethod('startService');
       return true;
     } on PlatformException catch (e) {
-      // ignore: avoid_print
-      print('Failed to start foreground service: $e');
+      debugPrint('Failed to start foreground service: $e');
       return false;
     }
   }
@@ -66,8 +66,7 @@ class ForegroundServiceBridge {
       await channel.invokeMethod('stopService');
       return true;
     } on PlatformException catch (e) {
-      // ignore: avoid_print
-      print('Failed to stop foreground service: $e');
+      debugPrint('Failed to stop foreground service: $e');
       return false;
     }
   }
@@ -80,8 +79,7 @@ class ForegroundServiceBridge {
       await channel.invokeMethod('dismissAlert');
       return true;
     } on PlatformException catch (e) {
-      // ignore: avoid_print
-      print('Failed to dismiss alert: $e');
+      debugPrint('Failed to dismiss alert: $e');
       return false;
     }
   }
@@ -95,8 +93,7 @@ class ForegroundServiceBridge {
       final result = await channel.invokeMethod<bool>('isServiceRunning');
       return result ?? false;
     } on PlatformException catch (e) {
-      // ignore: avoid_print
-      print('Failed to check service status: $e');
+      debugPrint('Failed to check service status: $e');
       return false;
     }
   }
@@ -110,8 +107,7 @@ class ForegroundServiceBridge {
       final result = await channel.invokeMethod<bool>('getAlertFiredState');
       return result ?? false;
     } on PlatformException catch (e) {
-      // ignore: avoid_print
-      print('Failed to get alert state: $e');
+      debugPrint('Failed to get alert state: $e');
       return false;
     }
   }
@@ -131,11 +127,13 @@ class ForegroundServiceBridge {
 
   /// Request the POST_NOTIFICATIONS permission (API 33+).
   ///
-  /// Returns `true` if the permission was granted, `false` if denied.
+  /// Returns `true` if the permission was granted, `false` if denied,
+  /// or `"need_rationale"` if the permission was previously denied and
+  /// the app should show an in-app explanation before re-requesting.
   /// Shows the system permission dialog to the user.
-  Future<bool> requestNotificationPermission() async {
+  Future<dynamic> requestNotificationPermission() async {
     try {
-      final result = await channel.invokeMethod<bool>('requestNotificationPermission');
+      final result = await channel.invokeMethod('requestNotificationPermission');
       return result ?? false;
     } on PlatformException catch (_) {
       return false;
