@@ -1,0 +1,126 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
+
+/// Dart-side bridge to the native Android [BatteryForegroundService].
+///
+/// Provides a clean API for starting/stopping the foreground service,
+/// dismissing alerts, checking service state, and receiving alert
+/// intents from the native side (when the app is opened via a
+/// full-screen notification intent).
+///
+/// Usage:
+/// ```dart
+/// final bridge = ForegroundServiceBridge();
+/// await bridge.init();
+/// await bridge.startService();
+/// bridge.alertStream.listen((data) { ... });
+/// ```
+class ForegroundServiceBridge {
+  /// The MethodChannel used to communicate with native code.
+  static const channel = MethodChannel('com.batterybuddy/foreground_svc');
+
+  final StreamController<Map<String, dynamic>> _alertController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Stream of alert events fired from the native side.
+  ///
+  /// Events are received when the app is launched or brought to the
+  /// foreground via a full-screen notification intent from the
+  /// foreground service (e.g., when the charging threshold is reached
+  /// while the screen is off).
+  Stream<Map<String, dynamic>> get alertStream => _alertController.stream;
+
+  /// Initialize the bridge and set up the method call handler for
+  /// receiving callbacks from the native side.
+  ///
+  /// Must be called before [alertStream] can receive events.
+  Future<void> init() async {
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'onAlertFromNotification') {
+        final args = Map<String, dynamic>.from(call.arguments as Map);
+        _alertController.add(args);
+      }
+    });
+  }
+
+  /// Start the foreground service for battery monitoring.
+  ///
+  /// Returns `true` if the service was started successfully, `false`
+  /// if an error occurred (e.g., permission denied).
+  Future<bool> startService() async {
+    try {
+      await channel.invokeMethod('startService');
+      return true;
+    } on PlatformException catch (e) {
+      // ignore: avoid_print
+      print('Failed to start foreground service: $e');
+      return false;
+    }
+  }
+
+  /// Stop the foreground service.
+  ///
+  /// Returns `true` if the service was stopped successfully.
+  Future<bool> stopService() async {
+    try {
+      await channel.invokeMethod('stopService');
+      return true;
+    } on PlatformException catch (e) {
+      // ignore: avoid_print
+      print('Failed to stop foreground service: $e');
+      return false;
+    }
+  }
+
+  /// Dismiss the current alert notification shown by the foreground service.
+  ///
+  /// Returns `true` if the alert was dismissed successfully.
+  Future<bool> dismissAlert() async {
+    try {
+      await channel.invokeMethod('dismissAlert');
+      return true;
+    } on PlatformException catch (e) {
+      // ignore: avoid_print
+      print('Failed to dismiss alert: $e');
+      return false;
+    }
+  }
+
+  /// Check if the foreground service is currently running.
+  ///
+  /// Returns `true` if the service is running, `false` otherwise
+  /// (or if the check failed).
+  Future<bool> isServiceRunning() async {
+    try {
+      final result = await channel.invokeMethod<bool>('isServiceRunning');
+      return result ?? false;
+    } on PlatformException catch (e) {
+      // ignore: avoid_print
+      print('Failed to check service status: $e');
+      return false;
+    }
+  }
+
+  /// Check if the alert has already been fired this charging session.
+  ///
+  /// Returns `true` if the alert has been fired (and not yet reset by
+  /// unplugging), `false` otherwise.
+  Future<bool> getAlertFiredState() async {
+    try {
+      final result = await channel.invokeMethod<bool>('getAlertFiredState');
+      return result ?? false;
+    } on PlatformException catch (e) {
+      // ignore: avoid_print
+      print('Failed to get alert state: $e');
+      return false;
+    }
+  }
+
+  /// Dispose of the bridge, closing the alert stream.
+  ///
+  /// Call this when the bridge is no longer needed (e.g., in
+  /// [State.dispose]).
+  void dispose() {
+    _alertController.close();
+  }
+}
