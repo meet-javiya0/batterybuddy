@@ -1,7 +1,7 @@
 ---
 id: epic-001
 title: Migrate BatteryBuddy from Flutter to Native Android (Kotlin)
-status: designed
+status: implemented
 priority: high
 business_value: critical
 target_quarter: 2026-Q2
