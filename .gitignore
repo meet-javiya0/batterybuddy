@@ -46,3 +46,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 android/app/.cxx
+
+# Native Android build artifacts
+android/.gradle/
+android/app/build/
+android/build/
+android/.kotlin/
+android/local.properties
