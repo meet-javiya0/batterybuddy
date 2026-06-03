@@ -24,10 +24,8 @@ class PermissionManager(private val context: Context) {
 
     fun hasUseFullScreenIntent(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            // USE_FULL_SCREEN_INTENT is a special permission checked at notification time
-            // On Android 14+, we check if the permission is granted via NotificationManager
-            true // Will be checked at notification time; fallback gracefully
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            notificationManager.canUseFullScreenIntent()
         } else {
             true
         }
@@ -56,11 +54,6 @@ class PermissionManager(private val context: Context) {
             // USE_FULL_SCREEN_INTENT can only be granted via Settings on Android 14+
             openAppSettings(activity)
         }
-    }
-
-    fun shouldShowRationale(permission: String): Boolean {
-        // This should be called from Activity, but we provide a utility check
-        return false // Will be properly checked from Activity context
     }
 
     fun openAppSettings(activity: android.app.Activity) {

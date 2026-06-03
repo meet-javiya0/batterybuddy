@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
             batteryRepository = appModule.provideBatteryRepository(),
             permissionManager = appModule.providePermissionManager(),
             appModule = appModule,
-            context = this
+            context = applicationContext
         )
 
         setContent {

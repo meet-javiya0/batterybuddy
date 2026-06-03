@@ -21,8 +21,6 @@ class BatteryRepository(
     val batteryState: SharedFlow<BatteryState> = batteryDataSource.observeBatteryChanges()
         .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    val chargingState: Flow<Boolean> = batteryState.map { it.isCharging }
-
     fun getCurrentBatteryState(): BatteryState {
         return batteryDataSource.getCurrentBatteryState()
     }

@@ -14,9 +14,9 @@ class AppModule(private val appContext: Context) {
 
     private val preferenceManager: PreferenceManager by lazy { PreferenceManager(appContext) }
     private val batteryDataSource: BatteryDataSource by lazy { BatteryDataSource(appContext) }
+    private val batteryRepository: BatteryRepository by lazy { BatteryRepository(batteryDataSource, preferenceManager) }
 
-    fun provideBatteryRepository(): BatteryRepository =
-        BatteryRepository(batteryDataSource, preferenceManager)
+    fun provideBatteryRepository(): BatteryRepository = batteryRepository
 
     fun providePreferenceManager(): PreferenceManager = preferenceManager
 

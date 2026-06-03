@@ -11,13 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.batterybuddy.R
 
 @Composable
 fun MonitoringToggle(isEnabled: Boolean, onToggle: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = if (isEnabled) "Battery Monitoring" else "Monitoring Off",
+            text = if (isEnabled) stringResource(R.string.monitoring_enabled) else stringResource(R.string.monitoring_disabled),
             style = MaterialTheme.typography.bodyLarge
         )
         Spacer(modifier = Modifier.width(16.dp))

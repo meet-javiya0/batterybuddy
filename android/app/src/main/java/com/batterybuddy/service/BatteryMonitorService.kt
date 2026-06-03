@@ -25,7 +25,6 @@ class BatteryMonitorService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.Default + Job())
     private var monitoringJob: Job? = null
-    private var batteryReceiver: BatteryReceiver? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -56,22 +55,6 @@ class BatteryMonitorService : Service() {
         val notification = notificationHelper.buildMonitoringNotification(currentState)
         startForeground(NotificationHelper.NOTIFICATION_ID_MONITORING, notification)
 
-        // Register battery receiver
-        batteryReceiver = BatteryReceiver(
-            onBatteryChanged = { state -> handleBatteryUpdate(state) },
-            onPowerConnected = {
-                serviceScope.launch { batteryRepository.setChargingStatus(true) }
-            },
-            onPowerDisconnected = {
-                serviceScope.launch {
-                    batteryRepository.setChargingStatus(false)
-                    batteryRepository.resetAlertSession()
-                    alertManager.cancelSession()
-                }
-            }
-        )
-        batteryReceiver?.register(this)
-
         // Also register the data source receiver for flow updates
         batteryRepository.registerBatteryReceiver()
 
@@ -90,8 +73,6 @@ class BatteryMonitorService : Service() {
     private fun stopMonitoring() {
         monitoringJob?.cancel()
         monitoringJob = null
-        batteryReceiver?.unregister(this)
-        batteryReceiver = null
         batteryRepository.unregisterBatteryReceiver()
         alertManager.dismissAlert()
         appModule.provideAlarmScheduler().cancelHeartbeat()
@@ -126,6 +107,9 @@ class BatteryMonitorService : Service() {
             // Reset alert session when battery drops below threshold or disconnected
             serviceScope.launch {
                 batteryRepository.resetAlertSession()
+                if (!state.isCharging) {
+                    alertManager.dismissAlert()
+                }
             }
         }
     }
@@ -133,7 +117,8 @@ class BatteryMonitorService : Service() {
     private fun updateOngoingNotification(state: BatteryState) {
         val notification = notificationHelper.buildMonitoringNotification(state)
         try {
-            startForeground(NotificationHelper.NOTIFICATION_ID_MONITORING, notification)
+            androidx.core.app.NotificationManagerCompat.from(this)
+                .notify(NotificationHelper.NOTIFICATION_ID_MONITORING, notification)
         } catch (_: Exception) {
             // Service may not be in foreground state
         }

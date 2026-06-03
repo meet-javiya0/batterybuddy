@@ -24,10 +24,5 @@ class AlertManager(
         notificationHelper.cancelAlertNotification()
     }
 
-    fun cancelSession() {
-        isAlertActive.set(false)
-        notificationHelper.cancelAlertNotification()
-    }
-
     fun isAlertCurrentlyActive(): Boolean = isAlertActive.get()
 }

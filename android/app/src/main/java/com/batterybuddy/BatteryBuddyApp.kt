@@ -9,5 +9,6 @@ class BatteryBuddyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         appModule.createNotificationChannels()
+        appModule.providePreferenceManager().resetAlertSession()
     }
 }

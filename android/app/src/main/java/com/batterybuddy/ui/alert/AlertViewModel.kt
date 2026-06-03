@@ -35,7 +35,7 @@ class AlertViewModel(
         viewModelScope.launch {
             batteryRepository.cancelAlertSession()
         }
-        alertManager.cancelSession()
+        alertManager.dismissAlert()
     }
 
     fun startAutoDismissTimer(delayMs: Long = 30_000L) {

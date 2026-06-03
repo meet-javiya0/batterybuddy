@@ -9,14 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.batterybuddy.BuildConfig
+import com.batterybuddy.R
 
 @Composable
 fun AppInfoFooter(modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Text(
-            text = "Battery Buddy",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.bodySmall,
             color = Color.Gray
         )

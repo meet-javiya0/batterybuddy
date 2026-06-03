@@ -22,16 +22,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.batterybuddy.R
 import com.batterybuddy.di.AppModule
 import com.batterybuddy.ui.theme.BatteryBuddyTheme
 
 class AlertActivity : ComponentActivity() {
 
-    private lateinit var alertViewModel: AlertViewModel
+    private val alertViewModel: AlertViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val batteryLevel = intent?.getIntExtra(EXTRA_BATTERY_LEVEL, 80) ?: 80
+                val appModule = AppModule.getInstance(this@AlertActivity)
+                @Suppress("UNCHECKED_CAST")
+                return AlertViewModel(
+                    batteryRepository = appModule.provideBatteryRepository(),
+                    alertManager = appModule.provideAlertManager(),
+                    batteryLevel = batteryLevel
+                ) as T
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,15 +61,6 @@ class AlertActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-
-        val batteryLevel = intent?.getIntExtra(EXTRA_BATTERY_LEVEL, 80) ?: 80
-        val appModule = AppModule.getInstance(this)
-
-        alertViewModel = AlertViewModel(
-            batteryRepository = appModule.provideBatteryRepository(),
-            alertManager = appModule.provideAlertManager(),
-            batteryLevel = batteryLevel
-        )
 
         setContent {
             BatteryBuddyTheme {
@@ -88,7 +96,7 @@ fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Battery Full!",
+            text = stringResource(R.string.alert_title),
             style = MaterialTheme.typography.headlineLarge,
             color = Color.White,
             fontWeight = FontWeight.Bold
@@ -106,7 +114,7 @@ fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Unplug your charger!",
+            text = stringResource(R.string.alert_notification_text),
             style = MaterialTheme.typography.titleLarge,
             color = Color.White
         )
@@ -125,7 +133,7 @@ fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
             modifier = Modifier.size(width = 200.dp, height = 56.dp)
         ) {
             Text(
-                text = "STOP ALERTS",
+                text = stringResource(R.string.stop_alerts),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
@@ -134,7 +142,7 @@ fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Auto-dismiss in $secondsLeft seconds",
+            text = stringResource(R.string.auto_dismiss, secondsLeft),
             color = Color.White.copy(alpha = 0.8f),
             style = MaterialTheme.typography.bodyLarge
         )
