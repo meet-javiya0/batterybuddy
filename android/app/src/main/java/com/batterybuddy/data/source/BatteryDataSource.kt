@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import com.batterybuddy.data.model.BatteryState
+import com.batterybuddy.data.model.BatteryStatus
 import com.batterybuddy.util.toBatteryState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
