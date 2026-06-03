@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.batterybuddy.MainActivity
 import com.batterybuddy.R
 import com.batterybuddy.data.model.BatteryState
 import com.batterybuddy.ui.alert.AlertActivity
@@ -16,7 +17,7 @@ class NotificationHelper(private val context: Context) {
     private val notificationManager = NotificationManagerCompat.from(context)
 
     fun buildMonitoringNotification(batteryState: BatteryState): Notification {
-        val intent = Intent(context, Class.forName("com.batterybuddy.MainActivity"))
+        val intent = Intent(context, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             context,
             0,
