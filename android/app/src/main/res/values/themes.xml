@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BatteryBuddy" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/green_500</item>
+        <item name="colorPrimaryVariant">@color/green_700</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/green_200</item>
+        <item name="colorOnSecondary">@color/black</item>
+    </style>
+
+    <style name="Theme.BatteryBuddy.Alert" parent="Theme.BatteryBuddy">
+        <item name="android:windowBackground">@color/alert_red_background</item>
+        <item name="android:statusBarColor">@color/alert_red_background</item>
+    </style>
+</resources>

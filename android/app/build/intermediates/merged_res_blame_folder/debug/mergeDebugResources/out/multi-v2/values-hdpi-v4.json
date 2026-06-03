@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.batterybuddy.app-mergeDebugResources-60:/values-hdpi-v4/values-hdpi-v4.xml",
+            "map": [
+                {
+                    "source": "/home/meetkumar.javiya/.gradle/caches/8.14/transforms/dd28d2e685cf28084a5c6cd55abd5117/transformed/appcompat-1.6.1/res/values-hdpi-v4/values-hdpi-v4.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "6",
+                        "endColumns": "13",
+                        "endOffsets": "327"
+                    }
+                }
+            ]
+        }
+    ]
+}
