@@ -43,13 +43,16 @@ class MainActivity : ComponentActivity() {
             BatteryBuddyTheme {
                 val batteryState by viewModel.batteryState.collectAsStateWithLifecycle()
                 val isMonitoring by viewModel.isMonitoring.collectAsStateWithLifecycle()
+                val alertThreshold by viewModel.alertThreshold.collectAsStateWithLifecycle()
                 val missingPermission by viewModel.missingPermission.collectAsStateWithLifecycle()
 
                 HomeScreen(
                     batteryState = batteryState,
                     isMonitoring = isMonitoring,
+                    alertThreshold = alertThreshold,
                     missingPermission = missingPermission,
                     onMonitoringChange = viewModel::setMonitoring,
+                    onThresholdChange = viewModel::setAlertThreshold,
                     onRequestPermission = ::requestPermission
                 )
             }

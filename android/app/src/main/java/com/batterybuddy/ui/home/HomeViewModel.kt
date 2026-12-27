@@ -29,6 +29,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _isMonitoring = MutableStateFlow(batteryRepository.isMonitoringEnabled)
     val isMonitoring: StateFlow<Boolean> = _isMonitoring.asStateFlow()
 
+    val alertThreshold: StateFlow<Int> = batteryRepository.alertThreshold
+
     private val _missingPermission = MutableStateFlow(findMissingPermission())
     val missingPermission: StateFlow<MissingPermission?> = _missingPermission.asStateFlow()
 
@@ -51,6 +53,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             BatteryMonitorService.stop(getApplication())
         }
     }
+
+    fun setAlertThreshold(percent: Int) = batteryRepository.setAlertThreshold(percent)
 
     private fun findMissingPermission(): MissingPermission? = with(appModule.permissionManager) {
         when {

@@ -16,7 +16,7 @@ class NotificationHelper(private val context: Context) {
 
     private val notificationManager = NotificationManagerCompat.from(context)
 
-    fun buildMonitoringNotification(batteryState: BatteryState): Notification {
+    fun buildMonitoringNotification(batteryState: BatteryState, threshold: Int): Notification {
         val intent = Intent(context, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -27,7 +27,9 @@ class NotificationHelper(private val context: Context) {
 
         return NotificationCompat.Builder(context, NotificationChannels.MONITORING_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.monitoring_notification_title))
-            .setContentText(context.getString(R.string.monitoring_notification_text, batteryState.level))
+            .setContentText(
+                context.getString(R.string.monitoring_notification_text, batteryState.level, threshold)
+            )
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
             .setOngoing(true)
             .setSilent(true)
@@ -62,8 +64,8 @@ class NotificationHelper(private val context: Context) {
             .build()
     }
 
-    fun updateMonitoringNotification(batteryState: BatteryState) {
-        post(NOTIFICATION_ID_MONITORING, buildMonitoringNotification(batteryState))
+    fun updateMonitoringNotification(batteryState: BatteryState, threshold: Int) {
+        post(NOTIFICATION_ID_MONITORING, buildMonitoringNotification(batteryState, threshold))
     }
 
     /** Returns false if notifications are turned off, in which case nothing was shown. */

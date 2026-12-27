@@ -1,6 +1,8 @@
 package com.batterybuddy
 
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import com.batterybuddy.notification.NotificationHelper
@@ -48,6 +50,23 @@ class BatteryMonitorServiceTest {
             app.sendBroadcast(batteryIntent(80, true))
             isAlertPosted()
         }
+    }
+
+    @Test
+    fun `lowering the level below the current charge alerts at once`() {
+        repository.isMonitoringEnabled = true
+        send(BatteryMonitorService.ACTION_START_MONITORING)
+        val seen = { shadowOf(app.getSystemService(NotificationManager::class.java))
+            .getNotification(NotificationHelper.NOTIFICATION_ID_MONITORING)
+            ?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() }
+        waitUntil("the level is read") {
+            app.sendBroadcast(batteryIntent(70, true))
+            seen() == "Battery 70%, alert at 80%"
+        }
+        assertFalse(isAlertPosted())
+
+        repository.setAlertThreshold(65)
+        waitUntil("the alert is posted") { isAlertPosted() }
     }
 
     @Test

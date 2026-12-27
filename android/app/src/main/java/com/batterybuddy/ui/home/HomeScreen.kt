@@ -17,13 +17,16 @@ import com.batterybuddy.ui.home.components.BatteryIndicator
 import com.batterybuddy.ui.home.components.ChargingStatusLabel
 import com.batterybuddy.ui.home.components.MonitoringToggle
 import com.batterybuddy.ui.home.components.PermissionCard
+import com.batterybuddy.ui.home.components.ThresholdSlider
 
 @Composable
 fun HomeScreen(
     batteryState: BatteryState,
     isMonitoring: Boolean,
+    alertThreshold: Int,
     missingPermission: MissingPermission?,
     onMonitoringChange: (Boolean) -> Unit,
+    onThresholdChange: (Int) -> Unit,
     onRequestPermission: (MissingPermission) -> Unit
 ) {
     Scaffold { insets ->
@@ -39,6 +42,7 @@ fun HomeScreen(
             BatteryIndicator(batteryState.level, batteryState.isCharging)
             ChargingStatusLabel(batteryState.status)
             MonitoringToggle(isMonitoring, onMonitoringChange)
+            ThresholdSlider(alertThreshold, onThresholdChange)
             if (missingPermission != null) {
                 PermissionCard(missingPermission) { onRequestPermission(missingPermission) }
             }

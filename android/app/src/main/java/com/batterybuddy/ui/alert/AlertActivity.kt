@@ -36,8 +36,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.batterybuddy.R
+import com.batterybuddy.data.model.AlertThreshold
 import com.batterybuddy.di.AppModule
-import com.batterybuddy.notification.ChargeAlertController
 import com.batterybuddy.notification.NotificationHelper
 import com.batterybuddy.ui.theme.BatteryBuddyTheme
 import kotlinx.coroutines.flow.first
@@ -50,7 +50,7 @@ class AlertActivity : ComponentActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val batteryLevel = intent.getIntExtra(
                     NotificationHelper.EXTRA_BATTERY_LEVEL,
-                    ChargeAlertController.THRESHOLD_PERCENT
+                    AlertThreshold.DEFAULT
                 )
                 val appModule = AppModule.getInstance(this@AlertActivity)
                 @Suppress("UNCHECKED_CAST")

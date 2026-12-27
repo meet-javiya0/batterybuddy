@@ -6,6 +6,8 @@
     <string name="battery_level_description">Battery level %1$d%%</string>
     <string name="monitoring_enabled">Battery Monitoring</string>
     <string name="monitoring_disabled">Monitoring Off</string>
+    <string name="alert_threshold_label">Alert me at</string>
+    <string name="percentage">%1$d%%</string>
     <string name="charging">Charging</string>
     <string name="not_charging">Not Charging</string>
     <string name="full">Full</string>
@@ -30,9 +32,9 @@
     <string name="monitoring_channel_name">Battery Monitoring</string>
     <string name="monitoring_channel_description">Shows the battery percentage while monitoring is on</string>
     <string name="alert_channel_name">Battery Alerts</string>
-    <string name="alert_channel_description">Alerts you when the battery reaches %1$d%% while charging</string>
+    <string name="alert_channel_description">Alerts you when the battery reaches your chosen level while charging</string>
     <string name="monitoring_notification_title">Battery Buddy</string>
-    <string name="monitoring_notification_text">Monitoring battery: %1$d%%</string>
+    <string name="monitoring_notification_text">Battery %1$d%%, alert at %2$d%%</string>
     <string name="alert_notification_title">Battery at %1$d%%!</string>
     <string name="alert_notification_text">Unplug your charger!</string>
 </resources>

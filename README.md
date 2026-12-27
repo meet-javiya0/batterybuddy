@@ -3,14 +3,15 @@
 [![CI](https://github.com/meet-javiya0/batterybuddy/actions/workflows/ci.yml/badge.svg)](https://github.com/meet-javiya0/batterybuddy/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An Android app that tells you when your battery reaches 80%, so you can unplug the charger.
+An Android app that tells you when your battery reaches the level you choose, so you can unplug the charger.
 It works offline, with no ads, no tracking and no internet permission.
 
 ## Features
 
 - Live battery level and charging status
 - Background monitoring with an ongoing notification
-- Full-screen alert at 80% that wakes the screen and closes itself after 30 seconds
+- Choose the alert level, from 50% to 100% (80% by default)
+- Full-screen alert that wakes the screen and closes itself after 30 seconds
 - One alert per charging session; **Stop alerts** silences it until you unplug
 - Resumes after a reboot or app update
 - Light and dark themes
