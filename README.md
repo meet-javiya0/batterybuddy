@@ -34,7 +34,10 @@ cd android
 ./gradlew installDebug        # build and install on a connected device
 ./gradlew testDebugUnitTest   # run the tests
 ./gradlew lintDebug           # run lint
+./gradlew assembleRelease     # small, optimised APK (unsigned unless a keystore is set up)
 ```
+
+Debug builds are over ten times larger than release builds, so judge the app's size by the release build.
 
 ## Permissions
 

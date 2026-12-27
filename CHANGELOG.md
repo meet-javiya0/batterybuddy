@@ -17,6 +17,7 @@ First public release, as 2.0.0: Battery Buddy rewritten as a native Android app.
 ### Changed
 
 - Targets Android 16 (API 36).
+- The release download is under 1 MB.
 - The alert says "Battery charged!" instead of "Battery Full!", since it appears at 80%.
 
 ### Fixed
