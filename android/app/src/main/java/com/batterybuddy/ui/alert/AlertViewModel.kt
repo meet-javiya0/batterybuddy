@@ -23,7 +23,7 @@ class AlertViewModel(
 
     init {
         // Ringing also ends on unplug, timeout, or Stop in the notification. The current value is
-        // skipped: it is false when the screen is opened from a missed alert.
+        // skipped: it is false when the screen is opened from a notification that outlived the process.
         viewModelScope.launch {
             alertManager.isRinging.drop(1).first { ringing -> !ringing }
             _isFinished.value = true

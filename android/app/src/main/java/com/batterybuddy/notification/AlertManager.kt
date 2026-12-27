@@ -34,23 +34,19 @@ class AlertManager(
         timeoutJob?.cancel()
         timeoutJob = scope.launch {
             delay(MAX_RINGING_MS)
-            stopRinging() // The notification stays, to show that the alert was missed
+            dismissAlert()
         }
         return true
     }
 
     fun dismissAlert() {
-        timeoutJob?.cancel()
-        if (_isRinging.value) stopRinging()
-        notificationHelper.cancelAlertNotification()
-    }
-
-    private fun stopRinging() {
-        alarmPlayer.stop()
+        if (_isRinging.value) alarmPlayer.stop()
         _isRinging.value = false
+        notificationHelper.cancelAlertNotification()
+        timeoutJob?.cancel()
     }
 
     companion object {
-        const val MAX_RINGING_MS = 10 * 60 * 1000L
+        const val MAX_RINGING_MS = 45_000L
     }
 }

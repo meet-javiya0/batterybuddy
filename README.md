@@ -11,7 +11,7 @@ It works offline, with no ads, no tracking and no internet permission.
 - Live battery level and charging status
 - Background monitoring with an ongoing notification
 - Choose the alert level, from 50% to 100% (80% by default)
-- Rings and vibrates like an alarm until you press **Stop alarm** or unplug (10 minutes at most)
+- Rings and vibrates like an alarm until you press **Stop alarm** or unplug (45 seconds at most)
 - Wakes the screen with a full-screen alert
 - One alarm per charging session
 - Resumes after a reboot or app update
