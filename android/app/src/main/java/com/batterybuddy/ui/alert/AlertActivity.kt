@@ -82,7 +82,7 @@ class AlertActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            // Only while ringing, so a missed alert opened later does not hold the screen on
+            // Only while ringing, so a leftover alert opened later does not hold the screen on
             AppModule.getInstance(this@AlertActivity).alertManager.isRinging.collect { ringing ->
                 if (ringing) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

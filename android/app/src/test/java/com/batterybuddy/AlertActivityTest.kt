@@ -44,19 +44,19 @@ class AlertActivityTest {
         val scenario = launchAlert()
         compose.onNodeWithText("82%").assertIsDisplayed()
 
-        ShadowLooper.idleMainLooper(5, TimeUnit.MINUTES)
+        ShadowLooper.idleMainLooper(40, TimeUnit.SECONDS)
         assertFalse(scenario.isClosed())
         assertTrue(isRinging())
     }
 
     @Test
-    fun `gives up after ten minutes but leaves the notification`() {
+    fun `is dismissed if nobody answers for 45 seconds`() {
         val scenario = launchAlert()
-        ShadowLooper.idleMainLooper(11, TimeUnit.MINUTES)
+        ShadowLooper.idleMainLooper(46, TimeUnit.SECONDS)
 
         waitUntil("the alert closes") { scenario.isClosed() }
         assertFalse(isRinging())
-        assertTrue(isAlertPosted())
+        assertFalse(isAlertPosted())
     }
 
     @Test
