@@ -31,6 +31,14 @@ class BatteryMonitorService : Service() {
             return START_NOT_STICKY
         }
 
+        if (intent?.action == ACTION_STOP_ALERT) {
+            appModule.batteryRepository.cancelAlertSession()
+            appModule.alertManager.dismissAlert()
+            if (monitoringJob?.isActive == true) return START_STICKY
+            stopSelf() // Started only by a notification that outlived the process
+            return START_NOT_STICKY
+        }
+
         // Every startForegroundService() call must be answered with startForeground(), even if
         // monitoring is already running.
         if (!enterForeground()) {
@@ -117,6 +125,7 @@ class BatteryMonitorService : Service() {
 
         const val ACTION_START_MONITORING = "com.batterybuddy.action.START_MONITORING"
         const val ACTION_STOP_MONITORING = "com.batterybuddy.action.STOP_MONITORING"
+        const val ACTION_STOP_ALERT = "com.batterybuddy.action.STOP_ALERT"
         const val ACTION_ALARM_HEARTBEAT = "com.batterybuddy.action.ALARM_HEARTBEAT"
 
         /** Whether the service is monitoring in this process. */

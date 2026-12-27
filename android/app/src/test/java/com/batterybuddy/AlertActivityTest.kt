@@ -40,24 +40,42 @@ class AlertActivityTest {
     }
 
     @Test
-    fun `closes itself after the countdown`() {
+    fun `rings until answered`() {
         val scenario = launchAlert()
         compose.onNodeWithText("82%").assertIsDisplayed()
 
-        ShadowLooper.idleMainLooper(28, TimeUnit.SECONDS)
+        ShadowLooper.idleMainLooper(5, TimeUnit.MINUTES)
         assertFalse(scenario.isClosed())
+        assertTrue(isRinging())
+    }
 
-        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+    @Test
+    fun `gives up after ten minutes but leaves the notification`() {
+        val scenario = launchAlert()
+        ShadowLooper.idleMainLooper(11, TimeUnit.MINUTES)
+
         waitUntil("the alert closes") { scenario.isClosed() }
-        assertFalse(isAlertPosted())
+        assertFalse(isRinging())
+        assertTrue(isAlertPosted())
+    }
+
+    @Test
+    fun `leaving the screen does not silence the alarm`() {
+        val scenario = launchAlert()
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ShadowLooper.idleMainLooper()
+
+        assertTrue(isRinging())
+        assertTrue(isAlertPosted())
     }
 
     @Test
     fun `stop button closes it and silences the session`() {
         val scenario = launchAlert()
-        compose.onNodeWithText("STOP ALERTS").performClick()
+        compose.onNodeWithText("STOP ALARM").performClick()
 
         waitUntil("the alert closes") { scenario.isClosed() }
+        assertFalse(isRinging())
         app.appModule.chargeAlertController.onBatteryUpdate(battery(90, true))
         assertFalse(isAlertPosted())
     }
@@ -69,6 +87,7 @@ class AlertActivityTest {
         app.appModule.chargeAlertController.onBatteryUpdate(battery(82, false))
 
         waitUntil("the alert closes") { scenario.isClosed() }
+        assertFalse(isRinging())
     }
 
     @Test

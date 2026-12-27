@@ -22,17 +22,13 @@
 
     <!-- Alert screen -->
     <string name="alert_title">Battery charged!</string>
-    <string name="stop_alerts">STOP ALERTS</string>
-    <plurals name="auto_dismiss">
-        <item quantity="one">Auto-dismiss in %1$d second</item>
-        <item quantity="other">Auto-dismiss in %1$d seconds</item>
-    </plurals>
+    <string name="stop_alarm">STOP ALARM</string>
 
     <!-- Notifications -->
     <string name="monitoring_channel_name">Battery Monitoring</string>
     <string name="monitoring_channel_description">Shows the battery percentage while monitoring is on</string>
     <string name="alert_channel_name">Battery Alerts</string>
-    <string name="alert_channel_description">Alerts you when the battery reaches your chosen level while charging</string>
+    <string name="alert_channel_description">Rings when the battery reaches your chosen level while charging</string>
     <string name="monitoring_notification_title">Battery Buddy</string>
     <string name="monitoring_notification_text">Battery %1$d%%, alert at %2$d%%</string>
     <string name="alert_notification_title">Battery at %1$d%%!</string>

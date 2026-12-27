@@ -6,6 +6,7 @@ import com.batterybuddy.alarm.AlarmScheduler
 import com.batterybuddy.data.repository.BatteryRepository
 import com.batterybuddy.data.source.BatteryDataSource
 import com.batterybuddy.data.source.PreferenceManager
+import com.batterybuddy.notification.AlarmPlayer
 import com.batterybuddy.notification.AlertManager
 import com.batterybuddy.notification.ChargeAlertController
 import com.batterybuddy.notification.NotificationChannels
@@ -21,7 +22,7 @@ class AppModule(private val appContext: Context) {
         BatteryRepository(BatteryDataSource(appContext), preferenceManager)
     }
     val notificationHelper by lazy { NotificationHelper(appContext) }
-    val alertManager by lazy { AlertManager(notificationHelper) }
+    val alertManager by lazy { AlertManager(notificationHelper, AlarmPlayer(appContext)) }
     val chargeAlertController by lazy { ChargeAlertController(preferenceManager, alertManager) }
     val permissionManager by lazy { PermissionManager(appContext) }
     val alarmScheduler by lazy { AlarmScheduler(appContext) }

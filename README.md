@@ -11,8 +11,9 @@ It works offline, with no ads, no tracking and no internet permission.
 - Live battery level and charging status
 - Background monitoring with an ongoing notification
 - Choose the alert level, from 50% to 100% (80% by default)
-- Full-screen alert that wakes the screen and closes itself after 30 seconds
-- One alert per charging session; **Stop alerts** silences it until you unplug
+- Rings and vibrates like an alarm until you press **Stop alarm** or unplug (10 minutes at most)
+- Wakes the screen with a full-screen alert
+- One alarm per charging session
 - Resumes after a reboot or app update
 - Light and dark themes
 
@@ -49,7 +50,8 @@ Debug builds are over ten times larger than release builds, so judge the app's s
 | Foreground service (special use) | Keep watching the battery in the background |
 | Exact alarms | Restart monitoring if the system stops it (optional) |
 | Run at startup | Resume monitoring after a reboot |
-| Vibrate | Vibrate with the alert |
+| Vibrate | Vibrate with the alarm |
+| Keep awake | Keep ringing while the screen is off |
 
 See the [privacy policy](PRIVACY.md).
 

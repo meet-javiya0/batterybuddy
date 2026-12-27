@@ -3,8 +3,9 @@ Battery Buddy tells you when your battery reaches the level you choose, so you c
 * Live battery level and charging status
 * Background monitoring with an ongoing notification
 * Choose the alert level, from 50% to 100%
-* Full-screen alert that wakes the screen and closes itself after 30 seconds
-* One alert per charging session, and you can silence it until you unplug
+* Rings like an alarm until you stop it or unplug
+* Wakes the screen with a full-screen alert
+* One alarm per charging session
 * Resumes after a reboot
 
 It works offline and has no ads, no tracking and no internet permission.

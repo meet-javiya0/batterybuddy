@@ -70,6 +70,22 @@ class BatteryMonitorServiceTest {
     }
 
     @Test
+    fun `stop in the notification silences the alarm but keeps monitoring`() {
+        repository.isMonitoringEnabled = true
+        send(BatteryMonitorService.ACTION_START_MONITORING)
+        app.appModule.chargeAlertController.onBatteryUpdate(battery(80, true))
+        assertTrue(isRinging())
+
+        assertEquals(Service.START_STICKY, send(BatteryMonitorService.ACTION_STOP_ALERT))
+        assertFalse(isRinging())
+        assertFalse(isAlertPosted())
+        assertTrue(BatteryMonitorService.isRunning)
+
+        app.appModule.chargeAlertController.onBatteryUpdate(battery(81, true))
+        assertFalse(isRinging())
+    }
+
+    @Test
     fun `each heartbeat schedules the next one`() {
         repository.isMonitoringEnabled = true
         send(BatteryMonitorService.ACTION_START_MONITORING)

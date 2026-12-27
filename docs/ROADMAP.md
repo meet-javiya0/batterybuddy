@@ -5,7 +5,7 @@ Ideas, not promises. Open an issue to discuss one before starting on it.
 ## Next
 
 - **Low battery alert**: a reminder to plug in, for example at 20%.
-- **Alert options**: sound, vibration, how long it lasts, and repeating until unplugged.
+- **Alarm options**: choice of sound, vibration, how long it rings, and snooze.
 - **Quiet hours**: no sound or screen wake overnight.
 
 ## Later
