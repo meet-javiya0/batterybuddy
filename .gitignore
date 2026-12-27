@@ -53,3 +53,7 @@ android/app/build/
 android/build/
 android/.kotlin/
 android/local.properties
+
+# Signing keys must never be committed
+*.jks
+*.keystore
