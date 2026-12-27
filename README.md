@@ -9,7 +9,7 @@ It works offline, with no ads, no tracking and no internet permission.
 ## Features
 
 - Live battery level and charging status
-- Background monitoring with an ongoing notification
+- Monitoring starts when you plug in and stops when you unplug, with a notification while it runs
 - Choose the alert level, from 50% to 100% (80% by default)
 - Rings and vibrates like an alarm until you press **Stop alarm** or unplug (45 seconds at most)
 - Wakes the screen with a full-screen alert
@@ -48,7 +48,7 @@ Debug builds are over ten times larger than release builds, so judge the app's s
 | Notifications | Show the monitoring status and the alert |
 | Full-screen intent | Wake the screen for the alert |
 | Foreground service (special use) | Keep watching the battery in the background |
-| Exact alarms | Restart monitoring if the system stops it (optional) |
+| Exact alarms | Start monitoring when you plug in, and restart it if the system stops it. Without this, monitoring runs all the time |
 | Run at startup | Resume monitoring after a reboot |
 | Vibrate | Vibrate with the alarm |
 | Keep awake | Keep ringing while the screen is off |
@@ -63,7 +63,7 @@ The app is written in Kotlin with Jetpack Compose, under `android/app/src/main/j
 |---|---|
 | `data` | Battery broadcasts, saved preferences and the repository |
 | `notification` | Channels, notifications and the rules for when to alert |
-| `service` | The foreground service and the boot receiver |
+| `service` | The foreground service, and what starts it: the charger, a reboot or the user |
 | `alarm` | The alarm that restarts a killed service |
 | `ui` | Home and alert screens |
 | `di` | Dependency container |

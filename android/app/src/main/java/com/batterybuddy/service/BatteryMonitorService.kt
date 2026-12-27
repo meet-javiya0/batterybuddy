@@ -46,13 +46,15 @@ class BatteryMonitorService : Service() {
             return START_NOT_STICKY
         }
 
+        if (!appModule.batteryRepository.isMonitoringEnabled) {
+            stopMonitoring()
+            return START_NOT_STICKY
+        }
+
         // A null intent is a START_STICKY restart. That and the heartbeat resume the current
         // charging session; only an explicit start begins a new one.
         if (intent?.action == ACTION_START_MONITORING) {
             appModule.batteryRepository.resetAlertSession()
-        } else if (!appModule.batteryRepository.isMonitoringEnabled) {
-            stopMonitoring()
-            return START_NOT_STICKY
         }
 
         startMonitoring()
@@ -98,7 +100,8 @@ class BatteryMonitorService : Service() {
         isRunning = true
         appModule.alarmScheduler.scheduleHeartbeat()
 
-        if (monitoringJob?.isActive == true) return
+        // Replaced even if active, so the current state is checked again
+        monitoringJob?.cancel()
         monitoringJob = serviceScope.launch {
             val repository = appModule.batteryRepository
             // Also runs when the user changes the level, so a new setting applies at once
@@ -106,6 +109,10 @@ class BatteryMonitorService : Service() {
                 .collect { (state, threshold) ->
                     appModule.notificationHelper.updateMonitoringNotification(state, threshold)
                     appModule.chargeAlertController.onBatteryUpdate(state)
+                    if (appModule.monitoringController.shouldWaitForCharger(state.isPluggedIn)) {
+                        ChargingJobService.schedule(this@BatteryMonitorService)
+                        stopMonitoring()
+                    }
                 }
         }
     }
@@ -126,6 +133,7 @@ class BatteryMonitorService : Service() {
         const val ACTION_START_MONITORING = "com.batterybuddy.action.START_MONITORING"
         const val ACTION_STOP_MONITORING = "com.batterybuddy.action.STOP_MONITORING"
         const val ACTION_STOP_ALERT = "com.batterybuddy.action.STOP_ALERT"
+        const val ACTION_RESUME = "com.batterybuddy.action.RESUME"
         const val ACTION_ALARM_HEARTBEAT = "com.batterybuddy.action.ALARM_HEARTBEAT"
 
         /** Whether the service is monitoring in this process. */
@@ -137,6 +145,13 @@ class BatteryMonitorService : Service() {
             context.startForegroundService(
                 Intent(context, BatteryMonitorService::class.java)
                     .setAction(ACTION_START_MONITORING)
+            )
+        }
+
+        /** Re-checks the current state without starting a new charging session. */
+        fun resume(context: Context) {
+            context.startService(
+                Intent(context, BatteryMonitorService::class.java).setAction(ACTION_RESUME)
             )
         }
 

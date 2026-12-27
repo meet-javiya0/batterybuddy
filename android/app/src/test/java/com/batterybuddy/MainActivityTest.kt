@@ -1,6 +1,7 @@
 package com.batterybuddy
 
 import android.app.NotificationManager
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -17,9 +18,11 @@ import com.batterybuddy.service.BatteryMonitorService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -29,6 +32,9 @@ class MainActivityTest {
 
     @get:Rule
     val compose = createEmptyComposeRule()
+
+    @Before
+    fun plugIn() = setBattery(50, plugged = true)
 
     private val notifications get() = shadowOf(app.getSystemService(NotificationManager::class.java))
 
@@ -44,6 +50,11 @@ class MainActivityTest {
             shadowOf(app).nextStartedService.action
         )
 
+        // Stop is only sent to a service that is running
+        val service = Robolectric.buildService(
+            BatteryMonitorService::class.java,
+            Intent(BatteryMonitorService.ACTION_START_MONITORING)
+        ).create().startCommand(0, 1)
         compose.onNodeWithText("Battery Monitoring").performClick()
         compose.onNodeWithText("Monitoring Off").assertIsOff()
         assertFalse(app.appModule.batteryRepository.isMonitoringEnabled)
@@ -51,6 +62,7 @@ class MainActivityTest {
             BatteryMonitorService.ACTION_STOP_MONITORING,
             shadowOf(app).nextStartedService.action
         )
+        service.destroy()
     }
 
     @Test

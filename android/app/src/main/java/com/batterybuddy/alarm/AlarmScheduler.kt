@@ -16,36 +16,48 @@ class AlarmScheduler(private val context: Context) {
 
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
-    fun scheduleHeartbeat(intervalMs: Long = DEFAULT_INTERVAL_MS) {
+    fun scheduleHeartbeat() = schedule(HEARTBEAT_INTERVAL_MS, heartbeatIntent())
+
+    /** Starts monitoring almost at once, for when a direct start is refused in the background. */
+    fun scheduleStart() = schedule(START_DELAY_MS, startIntent())
+
+    fun cancelHeartbeat() = alarmManager.cancel(heartbeatIntent())
+
+    fun cancelAll() {
+        cancelHeartbeat()
+        alarmManager.cancel(startIntent())
+    }
+
+    fun canScheduleExactAlarms(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+
+    private fun schedule(intervalMs: Long, intent: PendingIntent) {
         val triggerAt = SystemClock.elapsedRealtime() + intervalMs
         val type = AlarmManager.ELAPSED_REALTIME_WAKEUP
         if (canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(type, triggerAt, heartbeatIntent())
+            alarmManager.setExactAndAllowWhileIdle(type, triggerAt, intent)
         } else {
             // On Android 12+ an inexact alarm may not be allowed to start the service from the
             // background. START_STICKY and BootReceiver still apply in that case.
-            alarmManager.setAndAllowWhileIdle(type, triggerAt, heartbeatIntent())
+            alarmManager.setAndAllowWhileIdle(type, triggerAt, intent)
         }
     }
 
-    fun cancelHeartbeat() {
-        alarmManager.cancel(heartbeatIntent())
-    }
-
-    private fun canScheduleExactAlarms(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
-
     // getForegroundService, because a plain service start is refused while in the background.
-    private fun heartbeatIntent(): PendingIntent = PendingIntent.getForegroundService(
+    private fun serviceIntent(action: String): PendingIntent = PendingIntent.getForegroundService(
         context,
         REQUEST_CODE_ALARM,
-        Intent(context, BatteryMonitorService::class.java)
-            .setAction(BatteryMonitorService.ACTION_ALARM_HEARTBEAT),
+        Intent(context, BatteryMonitorService::class.java).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    companion object {
-        private const val REQUEST_CODE_ALARM = 1001
-        private const val DEFAULT_INTERVAL_MS = 15 * 60 * 1000L
+    private fun heartbeatIntent() = serviceIntent(BatteryMonitorService.ACTION_ALARM_HEARTBEAT)
+
+    private fun startIntent() = serviceIntent(BatteryMonitorService.ACTION_START_MONITORING)
+
+    private companion object {
+        const val REQUEST_CODE_ALARM = 1001
+        const val HEARTBEAT_INTERVAL_MS = 15 * 60 * 1000L
+        const val START_DELAY_MS = 1000L
     }
 }

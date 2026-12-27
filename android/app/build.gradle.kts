@@ -12,8 +12,8 @@ android {
         applicationId = "com.batterybuddy"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
     }
 
     // Release signing is configured only when the keystore is supplied; see docs/MAINTAINING.md

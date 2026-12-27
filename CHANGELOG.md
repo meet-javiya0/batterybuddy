@@ -5,13 +5,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
-First public release, as 2.1.0: Battery Buddy rewritten as a native Android app.
+First public release, as 2.2.0: Battery Buddy rewritten as a native Android app.
 
 ### Added
 
 - The alert rings and vibrates like an alarm until you stop it or unplug, for up to 45 seconds. It uses
   the alarm volume, so it is heard in silent mode.
 - Choose the battery percentage for the alert, from 50% to 100%.
+- Monitoring runs only while the charger is connected, so its notification is gone the rest of the time.
 - Monitoring resumes after a reboot or app update.
 - A card on the home screen when notifications or full-screen alerts are turned off.
 - Support for all processor types, not only arm64.
