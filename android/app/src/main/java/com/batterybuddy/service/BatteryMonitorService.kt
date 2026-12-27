@@ -1,151 +1,134 @@
 package com.batterybuddy.service
 
-import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
-import com.batterybuddy.data.model.BatteryState
-import com.batterybuddy.data.repository.BatteryRepository
+import android.util.Log
+import androidx.core.app.ServiceCompat
 import com.batterybuddy.di.AppModule
-import com.batterybuddy.notification.AlertManager
 import com.batterybuddy.notification.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class BatteryMonitorService : Service() {
 
-    private val appModule: AppModule by lazy { AppModule.getInstance(this) }
-    private val batteryRepository: BatteryRepository by lazy { appModule.provideBatteryRepository() }
-    private val notificationHelper: NotificationHelper by lazy { appModule.provideNotificationHelper() }
-    private val alertManager: AlertManager by lazy { appModule.provideAlertManager() }
+    private val appModule by lazy { AppModule.getInstance(this) }
 
-    private val serviceScope = CoroutineScope(Dispatchers.Default + Job())
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitoringJob: Job? = null
 
-    override fun onCreate() {
-        super.onCreate()
-        createNotificationChannel()
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START_MONITORING -> startMonitoring()
-            ACTION_STOP_MONITORING -> stopMonitoring()
-            ACTION_ALARM_HEARTBEAT -> restartMonitoring()
-            else -> startMonitoring() // Default: start (for START_STICKY restart)
+        if (intent?.action == ACTION_STOP_MONITORING) {
+            stopMonitoring()
+            return START_NOT_STICKY
         }
+
+        // Every startForegroundService() call must be answered with startForeground(), even if
+        // monitoring is already running.
+        if (!enterForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        // A null intent is a START_STICKY restart. That and the heartbeat resume the current
+        // charging session; only an explicit start begins a new one.
+        if (intent?.action == ACTION_START_MONITORING) {
+            appModule.batteryRepository.resetAlertSession()
+        } else if (!appModule.batteryRepository.isMonitoringEnabled) {
+            stopMonitoring()
+            return START_NOT_STICKY
+        }
+
+        startMonitoring()
         return START_STICKY
     }
 
     override fun onDestroy() {
-        stopMonitoring()
+        // The heartbeat alarm stays scheduled: if this was not a user stop, it restarts us.
         serviceScope.cancel()
+        isRunning = false
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startMonitoring() {
-        // Start as foreground service with initial notification
-        val currentState = batteryRepository.getCurrentBatteryState()
-        val notification = notificationHelper.buildMonitoringNotification(currentState)
-        startForeground(NotificationHelper.NOTIFICATION_ID_MONITORING, notification)
-
-        // Also register the data source receiver for flow updates
-        batteryRepository.registerBatteryReceiver()
-
-        // Collect battery state flow
-        monitoringJob = serviceScope.launch {
-            batteryRepository.batteryState
-                .collect { state ->
-                    handleBatteryUpdate(state)
-                }
+    private fun enterForeground(): Boolean {
+        val notification = appModule.notificationHelper
+            .buildMonitoringNotification(appModule.batteryRepository.getCurrentBatteryState())
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
         }
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                NotificationHelper.NOTIFICATION_ID_MONITORING,
+                notification,
+                type
+            )
+            true
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException: restarted while in the background
+            Log.w(TAG, "Could not enter the foreground", e)
+            false
+        }
+    }
 
-        // Schedule alarm heartbeat
-        appModule.provideAlarmScheduler().scheduleHeartbeat()
+    private fun startMonitoring() {
+        isRunning = true
+        appModule.alarmScheduler.scheduleHeartbeat()
+
+        if (monitoringJob?.isActive == true) return
+        monitoringJob = serviceScope.launch {
+            appModule.batteryRepository.batteryState.collect { state ->
+                appModule.notificationHelper.updateMonitoringNotification(state)
+                appModule.chargeAlertController.onBatteryUpdate(state)
+            }
+        }
     }
 
     private fun stopMonitoring() {
         monitoringJob?.cancel()
         monitoringJob = null
-        batteryRepository.unregisterBatteryReceiver()
-        alertManager.dismissAlert()
-        appModule.provideAlarmScheduler().cancelHeartbeat()
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        isRunning = false
+        appModule.alertManager.dismissAlert()
+        appModule.alarmScheduler.cancelHeartbeat()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    private fun restartMonitoring() {
-        // Called when AlarmManager heartbeat fires and service was killed
-        // Re-register receivers and continue monitoring
-        if (monitoringJob?.isActive != true) {
-            startMonitoring()
-        }
-    }
-
-    private fun handleBatteryUpdate(state: BatteryState) {
-        updateOngoingNotification(state)
-        checkThresholdAndAlert(state)
-    }
-
-    private fun checkThresholdAndAlert(state: BatteryState) {
-        if (state.isCharging && state.level >= ALERT_THRESHOLD) {
-            serviceScope.launch {
-                val alertShown = batteryRepository.isAlertShownThisSession()
-                val alertCancelled = appModule.providePreferenceManager().alertCancelledForSession
-                if (!alertShown && !alertCancelled) {
-                    alertManager.triggerAlert(state)
-                    batteryRepository.markAlertShown()
-                }
-            }
-        } else if (!state.isCharging || state.level < ALERT_THRESHOLD) {
-            // Reset alert session when battery drops below threshold or disconnected
-            serviceScope.launch {
-                batteryRepository.resetAlertSession()
-                if (!state.isCharging) {
-                    alertManager.dismissAlert()
-                }
-            }
-        }
-    }
-
-    private fun updateOngoingNotification(state: BatteryState) {
-        val notification = notificationHelper.buildMonitoringNotification(state)
-        try {
-            androidx.core.app.NotificationManagerCompat.from(this)
-                .notify(NotificationHelper.NOTIFICATION_ID_MONITORING, notification)
-        } catch (_: Exception) {
-            // Service may not be in foreground state
-        }
-    }
-
-    private fun createNotificationChannel() {
-        appModule.createNotificationChannels()
-    }
-
     companion object {
+        private const val TAG = "BatteryMonitorService"
+
         const val ACTION_START_MONITORING = "com.batterybuddy.action.START_MONITORING"
         const val ACTION_STOP_MONITORING = "com.batterybuddy.action.STOP_MONITORING"
         const val ACTION_ALARM_HEARTBEAT = "com.batterybuddy.action.ALARM_HEARTBEAT"
-        private const val ALERT_THRESHOLD = 80
+
+        /** Whether the service is monitoring in this process. */
+        @Volatile
+        var isRunning = false
+            private set
 
         fun start(context: Context) {
-            val intent = Intent(context, BatteryMonitorService::class.java).apply {
-                action = ACTION_START_MONITORING
-            }
-            context.startForegroundService(intent)
+            context.startForegroundService(
+                Intent(context, BatteryMonitorService::class.java)
+                    .setAction(ACTION_START_MONITORING)
+            )
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, BatteryMonitorService::class.java).apply {
-                action = ACTION_STOP_MONITORING
-            }
-            context.startService(intent)
+            context.startService(
+                Intent(context, BatteryMonitorService::class.java)
+                    .setAction(ACTION_STOP_MONITORING)
+            )
         }
     }
 }
