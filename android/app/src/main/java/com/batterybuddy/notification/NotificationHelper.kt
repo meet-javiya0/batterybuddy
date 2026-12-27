@@ -37,11 +37,10 @@ class NotificationHelper(private val context: Context) {
             .build()
     }
 
-    fun buildAlertNotification(batteryState: BatteryState): Notification {
+    private fun buildAlertNotification(batteryState: BatteryState): Notification {
         val alertIntent = Intent(context, AlertActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_BATTERY_LEVEL, batteryState.level)
-            putExtra(EXTRA_IS_CHARGING, batteryState.isCharging)
         }
 
         val alertPendingIntent = PendingIntent.getActivity(
@@ -63,23 +62,32 @@ class NotificationHelper(private val context: Context) {
             .build()
     }
 
-    fun showAlertNotification(notification: Notification) {
-        try {
-            notificationManager.notify(NOTIFICATION_ID_ALERT, notification)
-        } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS permission not granted
-        }
+    fun updateMonitoringNotification(batteryState: BatteryState) {
+        post(NOTIFICATION_ID_MONITORING, buildMonitoringNotification(batteryState))
     }
+
+    /** Returns false if notifications are turned off, in which case nothing was shown. */
+    fun showAlertNotification(batteryState: BatteryState): Boolean =
+        post(NOTIFICATION_ID_ALERT, buildAlertNotification(batteryState))
 
     fun cancelAlertNotification() {
         notificationManager.cancel(NOTIFICATION_ID_ALERT)
     }
 
+    private fun post(id: Int, notification: Notification): Boolean {
+        if (!notificationManager.areNotificationsEnabled()) return false
+        return try {
+            notificationManager.notify(id, notification)
+            true
+        } catch (_: SecurityException) {
+            false // Permission revoked between the check and the call
+        }
+    }
+
     companion object {
         const val NOTIFICATION_ID_MONITORING = 1
         const val NOTIFICATION_ID_ALERT = 2
-        const val REQUEST_CODE_ALERT = 200
+        private const val REQUEST_CODE_ALERT = 200
         const val EXTRA_BATTERY_LEVEL = "extra_battery_level"
-        const val EXTRA_IS_CHARGING = "extra_is_charging"
     }
 }

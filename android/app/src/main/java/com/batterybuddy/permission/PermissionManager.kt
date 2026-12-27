@@ -1,70 +1,35 @@
 package com.batterybuddy.permission
 
-import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 
 class PermissionManager(private val context: Context) {
 
-    fun hasPostNotifications(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.POST_NOTIFICATIONS
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        } else {
-            NotificationManagerCompat.from(context).areNotificationsEnabled()
-        }
-    }
+    /** Covers both the Android 13+ runtime permission and the per-app notification switch. */
+    fun canPostNotifications(): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    fun hasUseFullScreenIntent(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-            notificationManager.canUseFullScreenIntent()
-        } else {
-            true
-        }
-    }
+    /** Without this, Android 14+ shows the alert as a notification but does not wake the screen. */
+    fun canUseFullScreenIntent(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
-    fun hasExactAlarmPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.canScheduleExactAlarms()
-        } else {
-            true
-        }
-    }
+    fun notificationSettingsIntent(): Intent =
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
-    fun requestPostNotifications(activity: android.app.Activity, requestCode: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            activity.requestPermissions(
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                requestCode
-            )
-        }
-    }
-
-    fun requestUseFullScreenIntent(activity: android.app.Activity, requestCode: Int) {
+    fun fullScreenIntentSettingsIntent(): Intent =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // USE_FULL_SCREEN_INTENT can only be granted via Settings on Android 14+
-            openAppSettings(activity)
+            Intent(
+                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                Uri.fromParts("package", context.packageName, null)
+            )
+        } else {
+            notificationSettingsIntent()
         }
-    }
-
-    fun openAppSettings(activity: android.app.Activity) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        activity.startActivity(intent)
-    }
-
-    fun areAllPermissionsGranted(): Boolean {
-        return hasPostNotifications()
-    }
 }

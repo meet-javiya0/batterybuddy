@@ -1,28 +1,25 @@
 package com.batterybuddy.notification
 
-import android.content.Context
 import com.batterybuddy.data.model.BatteryState
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-class AlertManager(
-    private val context: Context,
-    private val notificationHelper: NotificationHelper
-) {
-    private val isAlertActive = AtomicBoolean(false)
+/** Owns the alert that is on screen. The service and the alert screen must share one instance. */
+class AlertManager(private val notificationHelper: NotificationHelper) {
 
+    private val _isAlertActive = MutableStateFlow(false)
+    val isAlertActive: StateFlow<Boolean> = _isAlertActive.asStateFlow()
+
+    /** Returns false if the notification could not be posted, so the caller can retry later. */
     fun triggerAlert(state: BatteryState): Boolean {
-        if (!isAlertActive.compareAndSet(false, true)) {
-            return false // Alert already active
-        }
-        val notification = notificationHelper.buildAlertNotification(state)
-        notificationHelper.showAlertNotification(notification)
-        return true
+        val shown = notificationHelper.showAlertNotification(state)
+        if (shown) _isAlertActive.value = true
+        return shown
     }
 
     fun dismissAlert() {
-        isAlertActive.set(false)
+        _isAlertActive.value = false
         notificationHelper.cancelAlertNotification()
     }
-
-    fun isAlertCurrentlyActive(): Boolean = isAlertActive.get()
 }
