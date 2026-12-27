@@ -14,7 +14,7 @@ What an open source project keeps, why, and what to do when.
 | `SECURITY.md` | How to report vulnerabilities privately | Rarely |
 | `PRIVACY.md` | What data is used; app stores require it | Permissions or stored data change |
 | `docs/ROADMAP.md` | Ideas and direction | Plans change |
-| `.github/` | Issue forms, pull request template, CI, dependency updates | As needed |
+| `.github/` | Issue forms, pull request template, CI | As needed |
 | `fastlane/metadata/` | Store listing, read by F-Droid | Every release |
 
 Git history, issues, pull requests and tagged releases are the rest of the record. Discuss decisions in
@@ -53,7 +53,7 @@ Then add these under **Settings → Secrets and variables → Actions**:
 ## Regular work
 
 - Reply to new issues and pull requests, even if only to say when you can look at them.
-- Merge only when CI passes. Review Dependabot pull requests monthly.
+- Merge only when CI passes. Update libraries before a release; `./gradlew lintDebug` lists newer versions.
 - Raise `targetSdk` every year; Google Play requires a recent one.
 
 ## Releasing

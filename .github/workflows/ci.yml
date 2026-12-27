@@ -27,6 +27,12 @@ jobs:
           java-version: 17
       # Also verifies the checksum of the Gradle wrapper
       - uses: gradle/actions/setup-gradle@v6
+      # The tests download Android itself from Maven Central, which sometimes fails
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
       - run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease --continue
       - uses: actions/upload-artifact@v7
         if: always()

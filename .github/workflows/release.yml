@@ -21,6 +21,12 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
+      # The tests download Android itself from Maven Central, which sometimes fails
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
       - name: Check that the tag matches versionName
         run: grep -qF "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
       - name: Load the signing key
