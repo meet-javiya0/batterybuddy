@@ -57,3 +57,6 @@ android/local.properties
 # Signing keys must never be committed
 *.jks
 *.keystore
+
+# Built apps are shared through releases, not git
+*.apk
