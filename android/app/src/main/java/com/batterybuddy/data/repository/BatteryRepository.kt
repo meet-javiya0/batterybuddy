@@ -5,56 +5,43 @@ import com.batterybuddy.data.source.BatteryDataSource
 import com.batterybuddy.data.source.PreferenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.withContext
 
 class BatteryRepository(
     private val batteryDataSource: BatteryDataSource,
     private val preferenceManager: PreferenceManager,
-    scope: CoroutineScope = CoroutineScope(Dispatchers.Default)
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {
 
+    /** Live while anything collects it, so the home screen updates with monitoring on or off. */
     val batteryState: SharedFlow<BatteryState> = batteryDataSource.observeBatteryChanges()
-        .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+        .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
-    fun getCurrentBatteryState(): BatteryState {
-        return batteryDataSource.getCurrentBatteryState()
-    }
+    var isMonitoringEnabled: Boolean by preferenceManager::isMonitoringEnabled
 
-    suspend fun isAlertShownThisSession(): Boolean = withContext(Dispatchers.IO) {
-        preferenceManager.isAlertShownForSession
-    }
+    private val _alertThreshold = MutableStateFlow(preferenceManager.alertThreshold)
+    val alertThreshold: StateFlow<Int> = _alertThreshold.asStateFlow()
 
-    suspend fun markAlertShown() = withContext(Dispatchers.IO) {
-        preferenceManager.isAlertShownForSession = true
-    }
-
-    suspend fun cancelAlertSession() = withContext(Dispatchers.IO) {
-        preferenceManager.alertCancelledForSession = true
-        preferenceManager.isAlertShownForSession = true
-    }
-
-    suspend fun resetAlertSession() = withContext(Dispatchers.IO) {
+    /** A new level is a new request, so it can alert again in the current charging session. */
+    fun setAlertThreshold(percent: Int) {
+        if (percent == _alertThreshold.value) return
+        preferenceManager.alertThreshold = percent
         preferenceManager.resetAlertSession()
+        _alertThreshold.value = preferenceManager.alertThreshold
     }
 
-    suspend fun isCurrentlyCharging(): Boolean = withContext(Dispatchers.IO) {
-        preferenceManager.isCharging
+    fun getCurrentBatteryState(): BatteryState = batteryDataSource.getCurrentBatteryState()
+
+    /** Silences alerts until the charger is unplugged. */
+    fun cancelAlertSession() {
+        preferenceManager.alertCancelledForSession = true
     }
 
-    suspend fun setChargingStatus(charging: Boolean) = withContext(Dispatchers.IO) {
-        preferenceManager.isCharging = charging
-    }
-
-    fun registerBatteryReceiver() {
-        batteryDataSource.registerBatteryReceiver()
-    }
-
-    fun unregisterBatteryReceiver() {
-        batteryDataSource.unregisterBatteryReceiver()
-    }
+    fun resetAlertSession() = preferenceManager.resetAlertSession()
 }
