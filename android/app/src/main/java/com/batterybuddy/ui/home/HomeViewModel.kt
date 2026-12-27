@@ -1,114 +1,77 @@
 package com.batterybuddy.ui.home
 
-import android.app.Activity
-import android.content.Context
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.batterybuddy.data.model.BatteryState
-import com.batterybuddy.data.repository.BatteryRepository
 import com.batterybuddy.di.AppModule
-import com.batterybuddy.permission.PermissionManager
-import com.batterybuddy.service.BatteryMonitorService
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-sealed class PermissionState {
-    data object Granted : PermissionState()
-    data object Needed : PermissionState()
-    data class Rationale(val permission: String) : PermissionState()
-    data class Denied(val permission: String) : PermissionState()
-    data object Loading : PermissionState()
-}
+/** Something the user still has to allow for alerts to work fully. */
+enum class MissingPermission { NOTIFICATIONS, FULL_SCREEN_ALERT, START_ON_CHARGE }
 
-class HomeViewModel(
-    private val batteryRepository: BatteryRepository,
-    private val permissionManager: PermissionManager,
-    private val appModule: AppModule,
-    private val context: Context
-) : ViewModel() {
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _batteryState = MutableStateFlow(BatteryState(0, com.batterybuddy.data.model.BatteryStatus.UNKNOWN, false, false))
-    val batteryState: StateFlow<BatteryState> = _batteryState.asStateFlow()
+    private val appModule = AppModule.getInstance(application)
+    private val batteryRepository = appModule.batteryRepository
 
-    private val _isMonitoring = MutableStateFlow(false)
+    val batteryState: StateFlow<BatteryState> = batteryRepository.batteryState.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        batteryRepository.getCurrentBatteryState()
+    )
+
+    private val _isMonitoring = MutableStateFlow(batteryRepository.isMonitoringEnabled)
     val isMonitoring: StateFlow<Boolean> = _isMonitoring.asStateFlow()
 
-    private val _permissionState = MutableStateFlow<PermissionState>(PermissionState.Loading)
-    val permissionState: StateFlow<PermissionState> = _permissionState.asStateFlow()
+    val alertThreshold: StateFlow<Int> = batteryRepository.alertThreshold
+
+    private val _missingPermission = MutableStateFlow(findMissingPermission())
+    val missingPermission: StateFlow<MissingPermission?> = _missingPermission.asStateFlow()
 
     init {
-        // Get initial battery state
-        _batteryState.value = batteryRepository.getCurrentBatteryState()
-
-        // Observe battery changes
+        // While the app is open there is no need to wait for the charging job
         viewModelScope.launch {
-            batteryRepository.batteryState.collect { state ->
-                _batteryState.value = state
-            }
-        }
-
-        // Check initial monitoring state
-        viewModelScope.launch {
-            _isMonitoring.value = appModule.providePreferenceManager().isMonitoringEnabled
-        }
-
-        // Check permissions
-        checkPermissionState()
-    }
-
-    fun startMonitoring() {
-        BatteryMonitorService.start(context)
-        _isMonitoring.value = true
-        viewModelScope.launch {
-            appModule.providePreferenceManager().isMonitoringEnabled = true
+            batteryRepository.batteryState.map { it.isPluggedIn }.distinctUntilChanged()
+                .collect { isPluggedIn ->
+                    if (isPluggedIn) appModule.monitoringController.refresh()
+                }
         }
     }
 
-    fun stopMonitoring() {
-        BatteryMonitorService.stop(context)
-        _isMonitoring.value = false
-        viewModelScope.launch {
-            appModule.providePreferenceManager().isMonitoringEnabled = false
+    /** Called whenever the screen becomes visible, including on return from system settings. */
+    fun onResume() {
+        _missingPermission.value = findMissingPermission()
+        // The switch says monitoring is on, so make that true if the system stopped the service.
+        appModule.monitoringController.refresh()
+    }
+
+    fun setMonitoring(enabled: Boolean) {
+        appModule.monitoringController.setEnabled(enabled)
+        _isMonitoring.value = enabled
+        _missingPermission.value = findMissingPermission()
+    }
+
+    fun setAlertThreshold(percent: Int) = batteryRepository.setAlertThreshold(percent)
+
+    private fun findMissingPermission(): MissingPermission? = with(appModule.permissionManager) {
+        when {
+            !canPostNotifications() -> MissingPermission.NOTIFICATIONS
+            !canUseFullScreenIntent() -> MissingPermission.FULL_SCREEN_ALERT
+            batteryRepository.isMonitoringEnabled && !canStartFromBackground() ->
+                MissingPermission.START_ON_CHARGE
+            else -> null
         }
     }
 
-    fun toggleMonitoring() {
-        if (_isMonitoring.value) {
-            stopMonitoring()
-        } else {
-            startMonitoring()
-        }
-    }
-
-    fun checkPermissions(activity: Activity): Boolean {
-        return if (permissionManager.hasPostNotifications()) {
-            _permissionState.value = PermissionState.Granted
-            true
-        } else {
-            _permissionState.value = PermissionState.Needed
-            false
-        }
-    }
-
-    fun handlePermissionResult(requestCode: Int, grantResults: IntArray) {
-        if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            _permissionState.value = PermissionState.Granted
-        } else {
-            _permissionState.value = PermissionState.Denied(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    fun openSettings(activity: Activity) {
-        permissionManager.openAppSettings(activity)
-    }
-
-    private fun checkPermissionState() {
-        _permissionState.value = if (permissionManager.areAllPermissionsGranted()) {
-            PermissionState.Granted
-        } else {
-            PermissionState.Needed
-        }
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

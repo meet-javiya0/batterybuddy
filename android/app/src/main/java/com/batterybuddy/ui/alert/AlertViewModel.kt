@@ -4,55 +4,35 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.batterybuddy.data.repository.BatteryRepository
 import com.batterybuddy.notification.AlertManager
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AlertViewModel(
     private val batteryRepository: BatteryRepository,
     private val alertManager: AlertManager,
-    batteryLevel: Int
+    val batteryLevel: Int
 ) : ViewModel() {
 
-    private val _batteryPercentage = MutableStateFlow(batteryLevel)
-    val batteryPercentage: StateFlow<Int> = _batteryPercentage.asStateFlow()
+    /** Becomes true once the alert is over, by any route; the screen then closes itself. */
+    private val _isFinished = MutableStateFlow(false)
+    val isFinished: StateFlow<Boolean> = _isFinished.asStateFlow()
 
-    private val _remainingSeconds = MutableStateFlow(30)
-    val remainingSeconds: StateFlow<Int> = _remainingSeconds.asStateFlow()
-
-    private var autoDismissJob: Job? = null
-
-    fun dismiss() {
-        autoDismissJob?.cancel()
-        alertManager.dismissAlert()
-    }
-
-    fun stopAndCancelSession() {
-        autoDismissJob?.cancel()
+    init {
+        // Ringing also ends on unplug, timeout, or Stop in the notification. The current value is
+        // skipped: it is false when the screen is opened from a notification that outlived the process.
         viewModelScope.launch {
-            batteryRepository.cancelAlertSession()
+            alertManager.isRinging.drop(1).first { ringing -> !ringing }
+            _isFinished.value = true
         }
+    }
+
+    fun stop() {
+        batteryRepository.cancelAlertSession()
         alertManager.dismissAlert()
-    }
-
-    fun startAutoDismissTimer(delayMs: Long = 30_000L) {
-        autoDismissJob?.cancel()
-        autoDismissJob = viewModelScope.launch {
-            val totalSeconds = (delayMs / 1000).toInt()
-            for (i in totalSeconds downTo 1) {
-                _remainingSeconds.value = i
-                delay(1000)
-            }
-            // Auto-dismiss after timer completes
-            dismiss()
-        }
-    }
-
-    override fun onCleared() {
-        autoDismissJob?.cancel()
-        super.onCleared()
+        _isFinished.value = true
     }
 }

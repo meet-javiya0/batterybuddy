@@ -1,23 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Battery Buddy</string>
+
+    <!-- Home screen -->
+    <string name="battery_level_description">Battery level %1$d%%</string>
     <string name="monitoring_enabled">Battery Monitoring</string>
     <string name="monitoring_disabled">Monitoring Off</string>
+    <string name="waiting_for_charger">The alarm works when your charger is connected</string>
+    <string name="alert_threshold_label">Alert me at</string>
+    <string name="percentage">%1$d%%</string>
     <string name="charging">Charging</string>
     <string name="not_charging">Not Charging</string>
     <string name="full">Full</string>
     <string name="unknown">Unknown</string>
-    <string name="alert_title">Battery Full!</string>
-    <string name="alert_message">Your battery has reached %1$d%%. Unplug your charger!</string>
-    <string name="stop_alerts">STOP ALERTS</string>
-    <string name="dismiss">Dismiss</string>
-    <string name="auto_dismiss">Auto-dismiss in %1$d seconds</string>
-    <string name="permission_rationale_title">Permissions Required</string>
-    <string name="permission_rationale_message">Battery Buddy needs notification permissions to alert you when your battery is fully charged.</string>
-    <string name="permission_denied_message">Notifications are disabled. Please enable them in Settings to receive battery alerts.</string>
-    <string name="open_settings">Open Settings</string>
+
+    <!-- Permissions -->
+    <string name="permission_notifications_title">Notifications are off</string>
+    <string name="permission_notifications_message">Battery Buddy needs notifications to alert you when your battery is charged.</string>
+    <string name="permission_full_screen_title">Full-screen alerts are off</string>
+    <string name="permission_full_screen_message">Allow full-screen notifications so the alert can wake your screen.</string>
+    <string name="permission_start_on_charge_title">Monitoring runs all the time</string>
+    <string name="permission_start_on_charge_message">Allow alarms so Battery Buddy can run only while your phone is charging.</string>
+    <string name="permission_allow">Allow</string>
+
+    <!-- Alert screen -->
+    <string name="alert_title">Battery charged!</string>
+    <string name="stop_alarm">STOP ALARM</string>
+
+    <!-- Notifications -->
+    <string name="monitoring_channel_name">Battery Monitoring</string>
+    <string name="monitoring_channel_description">Shows the battery percentage while monitoring is on</string>
+    <string name="alert_channel_name">Battery Alerts</string>
+    <string name="alert_channel_description">Rings when the battery reaches your chosen level while charging</string>
     <string name="monitoring_notification_title">Battery Buddy</string>
-    <string name="monitoring_notification_text">Monitoring battery: %1$d%%</string>
+    <string name="monitoring_notification_text">Battery %1$d%%, alert at %2$d%%</string>
     <string name="alert_notification_title">Battery at %1$d%%!</string>
     <string name="alert_notification_text">Unplug your charger!</string>
 </resources>

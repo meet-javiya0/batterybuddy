@@ -2,6 +2,7 @@ package com.batterybuddy.ui.home.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -9,11 +10,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.batterybuddy.R
 import com.batterybuddy.data.model.BatteryStatus
 
 @Composable
@@ -26,9 +31,15 @@ fun BatteryIndicator(percentage: Int, isCharging: Boolean) {
         else -> Color(0xFF4CAF50) // Green when good
     }
 
+    val textColor = MaterialTheme.colorScheme.onSurface
     val textMeasurer = rememberTextMeasurer()
+    val description = stringResource(R.string.battery_level_description, percentage)
 
-    Canvas(modifier = Modifier.size(200.dp)) {
+    Canvas(
+        modifier = Modifier
+            .size(200.dp)
+            .semantics { contentDescription = description }
+    ) {
         val strokeWidth = 16.dp.toPx()
         val radius = (size.minDimension - strokeWidth) / 2
         val center = Offset(size.width / 2, size.height / 2)
@@ -61,7 +72,7 @@ fun BatteryIndicator(percentage: Int, isCharging: Boolean) {
             text = "$percentage%",
             style = androidx.compose.ui.text.TextStyle(
                 fontSize = 42.sp,
-                color = Color.DarkGray
+                color = textColor
             )
         )
         drawText(

@@ -4,62 +4,38 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.BatteryManager
+import androidx.core.content.ContextCompat
 import com.batterybuddy.data.model.BatteryState
-import com.batterybuddy.data.model.BatteryStatus
 import com.batterybuddy.util.toBatteryState
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 class BatteryDataSource(private val context: Context) {
 
-    private val _batteryChanges = MutableSharedFlow<BatteryState>(replay = 1)
-    val batteryChanges: SharedFlow<BatteryState> = _batteryChanges.asSharedFlow()
-
-    private var receiver: BroadcastReceiver? = null
-
     fun getCurrentBatteryState(): BatteryState {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        return intent?.toBatteryState() ?: BatteryState(
-            level = 0,
-            status = BatteryStatus.UNKNOWN,
-            isCharging = false,
-            isFull = false
-        )
+        return intent?.toBatteryState() ?: BatteryState.UNKNOWN
     }
 
-    fun observeBatteryChanges(): SharedFlow<BatteryState> {
-        return batteryChanges
-    }
-
-    fun registerBatteryReceiver() {
-        if (receiver != null) return
-
-        receiver = object : BroadcastReceiver() {
+    /**
+     * Emits the current state and every later change; the receiver lives only while collected.
+     *
+     * Only ACTION_BATTERY_CHANGED is observed. It is also sent on plug and unplug, whereas
+     * ACTION_POWER_CONNECTED/DISCONNECTED carry no battery extras and would read as 0%.
+     */
+    fun observeBatteryChanges(): Flow<BatteryState> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                val state = intent.toBatteryState()
-                _batteryChanges.tryEmit(state)
+                trySend(intent.toBatteryState())
             }
         }
-
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_BATTERY_CHANGED)
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
-        }
-
-        context.registerReceiver(receiver, filter)
-    }
-
-    fun unregisterBatteryReceiver() {
-        receiver?.let {
-            try {
-                context.unregisterReceiver(it)
-            } catch (_: IllegalArgumentException) {
-                // Receiver not registered
-            }
-            receiver = null
-        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        awaitClose { context.unregisterReceiver(receiver) }
     }
 }

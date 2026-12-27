@@ -4,21 +4,24 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,24 +29,31 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.batterybuddy.R
+import com.batterybuddy.data.model.AlertThreshold
 import com.batterybuddy.di.AppModule
+import com.batterybuddy.notification.NotificationHelper
 import com.batterybuddy.ui.theme.BatteryBuddyTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class AlertActivity : ComponentActivity() {
 
     private val alertViewModel: AlertViewModel by viewModels {
         object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                val batteryLevel = intent?.getIntExtra(EXTRA_BATTERY_LEVEL, 80) ?: 80
+                val batteryLevel = intent.getIntExtra(
+                    NotificationHelper.EXTRA_BATTERY_LEVEL,
+                    AlertThreshold.DEFAULT
+                )
                 val appModule = AppModule.getInstance(this@AlertActivity)
                 @Suppress("UNCHECKED_CAST")
                 return AlertViewModel(
-                    batteryRepository = appModule.provideBatteryRepository(),
-                    alertManager = appModule.provideAlertManager(),
+                    batteryRepository = appModule.batteryRepository,
+                    alertManager = appModule.alertManager,
                     batteryLevel = batteryLevel
                 ) as T
             }
@@ -52,45 +62,50 @@ class AlertActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         // Wake screen + show over lock screen
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
 
         setContent {
             BatteryBuddyTheme {
-                AlertScreen(viewModel = alertViewModel, onDismiss = { finish() })
+                AlertScreen(
+                    percentage = alertViewModel.batteryLevel,
+                    onStop = alertViewModel::stop
+                )
             }
         }
 
-        alertViewModel.startAutoDismissTimer()
-    }
-
-    override fun onDestroy() {
-        alertViewModel.dismiss()
-        super.onDestroy()
-    }
-
-    companion object {
-        const val EXTRA_BATTERY_LEVEL = "extra_battery_level"
-        const val EXTRA_IS_CHARGING = "extra_is_charging"
+        lifecycleScope.launch {
+            // Only while ringing, so a leftover alert opened later does not hold the screen on
+            AppModule.getInstance(this@AlertActivity).alertManager.isRinging.collect { ringing ->
+                if (ringing) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            alertViewModel.isFinished.first { it }
+            finish()
+        }
     }
 }
 
 @Composable
-fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
-    val percentage by viewModel.batteryPercentage.collectAsState()
-    val secondsLeft by viewModel.remainingSeconds.collectAsState()
-
+fun AlertScreen(percentage: Int, onStop: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFD32F2F))
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -122,29 +137,18 @@ fun AlertScreen(viewModel: AlertViewModel, onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(32.dp))
 
         Button(
-            onClick = {
-                viewModel.stopAndCancelSession()
-                onDismiss()
-            },
+            onClick = onStop,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White,
                 contentColor = Color(0xFFD32F2F)
             ),
-            modifier = Modifier.size(width = 200.dp, height = 56.dp)
+            modifier = Modifier.heightIn(min = 56.dp)
         ) {
             Text(
-                text = stringResource(R.string.stop_alerts),
+                text = stringResource(R.string.stop_alarm),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.auto_dismiss, secondsLeft),
-            color = Color.White.copy(alpha = 0.8f),
-            style = MaterialTheme.typography.bodyLarge
-        )
     }
 }
