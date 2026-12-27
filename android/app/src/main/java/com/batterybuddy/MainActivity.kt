@@ -79,6 +79,9 @@ class MainActivity : ComponentActivity() {
 
             MissingPermission.FULL_SCREEN_ALERT ->
                 startActivity(permissionManager.fullScreenIntentSettingsIntent())
+
+            MissingPermission.START_ON_CHARGE ->
+                startActivity(permissionManager.exactAlarmSettingsIntent())
         }
     }
 

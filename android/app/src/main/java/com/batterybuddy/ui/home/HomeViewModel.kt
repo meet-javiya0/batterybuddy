@@ -5,15 +5,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.batterybuddy.data.model.BatteryState
 import com.batterybuddy.di.AppModule
-import com.batterybuddy.service.BatteryMonitorService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Something the user still has to allow for alerts to work fully. */
-enum class MissingPermission { NOTIFICATIONS, FULL_SCREEN_ALERT }
+enum class MissingPermission { NOTIFICATIONS, FULL_SCREEN_ALERT, START_ON_CHARGE }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -34,24 +36,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _missingPermission = MutableStateFlow(findMissingPermission())
     val missingPermission: StateFlow<MissingPermission?> = _missingPermission.asStateFlow()
 
+    init {
+        // While the app is open there is no need to wait for the charging job
+        viewModelScope.launch {
+            batteryRepository.batteryState.map { it.isPluggedIn }.distinctUntilChanged()
+                .collect { isPluggedIn ->
+                    if (isPluggedIn) appModule.monitoringController.refresh()
+                }
+        }
+    }
+
     /** Called whenever the screen becomes visible, including on return from system settings. */
     fun onResume() {
         _missingPermission.value = findMissingPermission()
         // The switch says monitoring is on, so make that true if the system stopped the service.
-        if (_isMonitoring.value && !BatteryMonitorService.isRunning) {
-            BatteryMonitorService.start(getApplication())
-        }
+        appModule.monitoringController.refresh()
     }
 
     fun setMonitoring(enabled: Boolean) {
-        // Saved first: the service reads it when it starts.
-        batteryRepository.isMonitoringEnabled = enabled
+        appModule.monitoringController.setEnabled(enabled)
         _isMonitoring.value = enabled
-        if (enabled) {
-            BatteryMonitorService.start(getApplication())
-        } else {
-            BatteryMonitorService.stop(getApplication())
-        }
+        _missingPermission.value = findMissingPermission()
     }
 
     fun setAlertThreshold(percent: Int) = batteryRepository.setAlertThreshold(percent)
@@ -60,6 +65,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         when {
             !canPostNotifications() -> MissingPermission.NOTIFICATIONS
             !canUseFullScreenIntent() -> MissingPermission.FULL_SCREEN_ALERT
+            batteryRepository.isMonitoringEnabled && !canStartFromBackground() ->
+                MissingPermission.START_ON_CHARGE
             else -> null
         }
     }

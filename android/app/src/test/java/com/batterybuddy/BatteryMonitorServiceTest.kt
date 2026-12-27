@@ -133,6 +133,7 @@ class BatteryMonitorServiceTest {
     fun `boot resumes monitoring only if it was on`() {
         val boot = Intent(Intent.ACTION_BOOT_COMPLETED)
 
+        setBattery(50, plugged = true)
         BootReceiver().onReceive(app, boot)
         assertNull(shadowOf(app).nextStartedService)
 

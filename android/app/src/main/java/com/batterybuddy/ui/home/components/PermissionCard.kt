@@ -22,6 +22,8 @@ fun PermissionCard(missing: MissingPermission, onAllow: () -> Unit) {
             R.string.permission_notifications_title to R.string.permission_notifications_message
         MissingPermission.FULL_SCREEN_ALERT ->
             R.string.permission_full_screen_title to R.string.permission_full_screen_message
+        MissingPermission.START_ON_CHARGE ->
+            R.string.permission_start_on_charge_title to R.string.permission_start_on_charge_message
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {

@@ -1,6 +1,7 @@
 package com.batterybuddy
 
 import android.app.NotificationManager
+import android.app.job.JobScheduler
 import android.content.Intent
 import android.os.BatteryManager
 import android.os.Looper
@@ -8,6 +9,7 @@ import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
 import com.batterybuddy.data.model.BatteryState
 import com.batterybuddy.notification.NotificationHelper
+import com.batterybuddy.service.ChargingJobService
 import com.batterybuddy.util.toBatteryState
 import org.robolectric.Shadows.shadowOf
 
@@ -30,6 +32,13 @@ fun batteryIntent(
 
 fun battery(level: Int, plugged: Boolean): BatteryState =
     batteryIntent(level, plugged).toBatteryState()
+
+/** Sets the state that anything asking for the current battery level sees. */
+@Suppress("DEPRECATION")
+fun setBattery(level: Int, plugged: Boolean) = app.sendStickyBroadcast(batteryIntent(level, plugged))
+
+fun isWaitingForCharger(): Boolean =
+    app.getSystemService(JobScheduler::class.java).getPendingJob(ChargingJobService.JOB_ID) != null
 
 fun isAlertPosted(): Boolean =
     shadowOf(app.getSystemService(NotificationManager::class.java))

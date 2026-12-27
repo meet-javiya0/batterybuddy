@@ -6,6 +6,7 @@
     <string name="battery_level_description">Battery level %1$d%%</string>
     <string name="monitoring_enabled">Battery Monitoring</string>
     <string name="monitoring_disabled">Monitoring Off</string>
+    <string name="waiting_for_charger">The alarm works when your charger is connected</string>
     <string name="alert_threshold_label">Alert me at</string>
     <string name="percentage">%1$d%%</string>
     <string name="charging">Charging</string>
@@ -18,6 +19,8 @@
     <string name="permission_notifications_message">Battery Buddy needs notifications to alert you when your battery is charged.</string>
     <string name="permission_full_screen_title">Full-screen alerts are off</string>
     <string name="permission_full_screen_message">Allow full-screen notifications so the alert can wake your screen.</string>
+    <string name="permission_start_on_charge_title">Monitoring runs all the time</string>
+    <string name="permission_start_on_charge_message">Allow alarms so Battery Buddy can run only while your phone is charging.</string>
     <string name="permission_allow">Allow</string>
 
     <!-- Alert screen -->

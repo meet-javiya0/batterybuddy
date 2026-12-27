@@ -1,7 +1,7 @@
 Battery Buddy tells you when your battery reaches the level you choose, so you can unplug the charger.
 
 * Live battery level and charging status
-* Background monitoring with an ongoing notification
+* Monitoring starts when you plug in and stops when you unplug
 * Choose the alert level, from 50% to 100%
 * Rings like an alarm until you stop it or unplug
 * Wakes the screen with a full-screen alert

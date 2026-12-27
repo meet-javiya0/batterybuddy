@@ -12,6 +12,7 @@ import com.batterybuddy.notification.ChargeAlertController
 import com.batterybuddy.notification.NotificationChannels
 import com.batterybuddy.notification.NotificationHelper
 import com.batterybuddy.permission.PermissionManager
+import com.batterybuddy.service.MonitoringController
 
 /** Hand-written dependency container; owned by [BatteryBuddyApp], one per process. */
 class AppModule(private val appContext: Context) {
@@ -24,8 +25,11 @@ class AppModule(private val appContext: Context) {
     val notificationHelper by lazy { NotificationHelper(appContext) }
     val alertManager by lazy { AlertManager(notificationHelper, AlarmPlayer(appContext)) }
     val chargeAlertController by lazy { ChargeAlertController(preferenceManager, alertManager) }
-    val permissionManager by lazy { PermissionManager(appContext) }
     val alarmScheduler by lazy { AlarmScheduler(appContext) }
+    val permissionManager by lazy { PermissionManager(appContext, alarmScheduler) }
+    val monitoringController by lazy {
+        MonitoringController(appContext, batteryRepository, permissionManager, alarmScheduler)
+    }
 
     fun createNotificationChannels() {
         NotificationChannels.createChannels(appContext)

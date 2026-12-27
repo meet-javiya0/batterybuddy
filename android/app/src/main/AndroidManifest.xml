@@ -52,6 +52,12 @@
                 android:value="Watches the battery level so the user can be alerted when charging reaches the target" />
         </service>
 
+        <!-- Starts monitoring when the phone is charging -->
+        <service
+            android:name=".service.ChargingJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Resumes monitoring after a reboot or app update -->
         <receiver
             android:name=".service.BootReceiver"
