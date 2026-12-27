@@ -26,10 +26,7 @@ object NotificationChannels {
                 context.getString(R.string.alert_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = context.getString(
-                    R.string.alert_channel_description,
-                    ChargeAlertController.THRESHOLD_PERCENT
-                )
+                description = context.getString(R.string.alert_channel_description)
                 enableVibration(true)
                 setShowBadge(true)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC

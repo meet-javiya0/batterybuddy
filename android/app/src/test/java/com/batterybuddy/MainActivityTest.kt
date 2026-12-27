@@ -1,13 +1,16 @@
 package com.batterybuddy
 
 import android.app.NotificationManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.batterybuddy.service.BatteryMonitorService
@@ -48,6 +51,18 @@ class MainActivityTest {
             BatteryMonitorService.ACTION_STOP_MONITORING,
             shadowOf(app).nextStartedService.action
         )
+    }
+
+    @Test
+    fun `slider changes the alert level`() {
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("80%").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Alert me at")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(90f) }
+
+        compose.onNodeWithText("90%").assertIsDisplayed()
+        assertEquals(90, app.appModule.batteryRepository.alertThreshold.value)
     }
 
     @Test

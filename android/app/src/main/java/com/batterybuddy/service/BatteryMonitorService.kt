@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class BatteryMonitorService : Service() {
@@ -60,8 +61,11 @@ class BatteryMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun enterForeground(): Boolean {
-        val notification = appModule.notificationHelper
-            .buildMonitoringNotification(appModule.batteryRepository.getCurrentBatteryState())
+        val repository = appModule.batteryRepository
+        val notification = appModule.notificationHelper.buildMonitoringNotification(
+            repository.getCurrentBatteryState(),
+            repository.alertThreshold.value
+        )
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else {
@@ -88,10 +92,13 @@ class BatteryMonitorService : Service() {
 
         if (monitoringJob?.isActive == true) return
         monitoringJob = serviceScope.launch {
-            appModule.batteryRepository.batteryState.collect { state ->
-                appModule.notificationHelper.updateMonitoringNotification(state)
-                appModule.chargeAlertController.onBatteryUpdate(state)
-            }
+            val repository = appModule.batteryRepository
+            // Also runs when the user changes the level, so a new setting applies at once
+            combine(repository.batteryState, repository.alertThreshold, ::Pair)
+                .collect { (state, threshold) ->
+                    appModule.notificationHelper.updateMonitoringNotification(state, threshold)
+                    appModule.chargeAlertController.onBatteryUpdate(state)
+                }
         }
     }
 

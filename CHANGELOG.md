@@ -9,6 +9,7 @@ First public release, as 2.0.0: Battery Buddy rewritten as a native Android app.
 
 ### Added
 
+- Choose the battery percentage for the alert, from 50% to 100%.
 - Monitoring resumes after a reboot or app update.
 - A card on the home screen when notifications or full-screen alerts are turned off.
 - Support for all processor types, not only arm64.
@@ -18,7 +19,7 @@ First public release, as 2.0.0: Battery Buddy rewritten as a native Android app.
 
 - Targets Android 16 (API 36).
 - The release download is under 1 MB.
-- The alert says "Battery charged!" instead of "Battery Full!", since it appears at 80%.
+- The alert says "Battery charged!" instead of "Battery Full!", since it can appear before 100%.
 
 ### Fixed
 
@@ -27,7 +28,7 @@ First public release, as 2.0.0: Battery Buddy rewritten as a native Android app.
 - The home screen did not update while monitoring was off.
 - The level briefly showed 0% when a charger was connected or disconnected.
 - No alert on phones that stop charging at 80% to protect the battery.
-- Repeated alerts while the level moved between 79% and 80%.
+- Repeated alerts while the level moved just around the alert level.
 - "Stop alerts" was forgotten when the app restarted.
 - The alarm that restarts monitoring ran only once, and could not start the service.
 - The switch showed monitoring as on when the system had stopped it.
