@@ -1,0 +1,9 @@
+Battery Buddy tells you when your battery reaches 80%, so you can unplug the charger.
+
+* Live battery level and charging status
+* Background monitoring with an ongoing notification
+* Full-screen alert that wakes the screen and closes itself after 30 seconds
+* One alert per charging session, and you can silence it until you unplug
+* Resumes after a reboot
+
+It works offline and has no ads, no tracking and no internet permission.
