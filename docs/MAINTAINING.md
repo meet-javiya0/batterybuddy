@@ -64,7 +64,7 @@ middle one, and breaking changes the first.
 1. In `android/app/build.gradle.kts`, set `versionName` and increase `versionCode` by one.
 2. In `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD` and add a new empty **Unreleased**.
 3. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most).
-4. Test on a real device: the alert appears on a locked phone, closes after 30 seconds, closes on unplug,
+4. Test on a real device: the alarm rings on a locked phone, stops with the button, stops on unplug,
    and monitoring resumes after a reboot.
 5. Merge to `main`, then tag it:
 

@@ -22,18 +22,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.batterybuddy.R
 import com.batterybuddy.data.model.AlertThreshold
@@ -72,36 +69,37 @@ class AlertActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
 
         setContent {
             BatteryBuddyTheme {
-                val secondsLeft by alertViewModel.remainingSeconds.collectAsStateWithLifecycle()
                 AlertScreen(
                     percentage = alertViewModel.batteryLevel,
-                    secondsLeft = secondsLeft,
-                    onStop = alertViewModel::stopAndCancelSession
+                    onStop = alertViewModel::stop
                 )
             }
         }
 
         lifecycleScope.launch {
+            // Only while ringing, so a missed alert opened later does not hold the screen on
+            AppModule.getInstance(this@AlertActivity).alertManager.isRinging.collect { ringing ->
+                if (ringing) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
+        lifecycleScope.launch {
             alertViewModel.isFinished.first { it }
             finish()
         }
     }
-
-    override fun onDestroy() {
-        // Not on rotation, where the activity is recreated and the alert carries on
-        if (isFinishing) alertViewModel.dismiss()
-        super.onDestroy()
-    }
 }
 
 @Composable
-fun AlertScreen(percentage: Int, secondsLeft: Int, onStop: () -> Unit) {
+fun AlertScreen(percentage: Int, onStop: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -147,18 +145,10 @@ fun AlertScreen(percentage: Int, secondsLeft: Int, onStop: () -> Unit) {
             modifier = Modifier.heightIn(min = 56.dp)
         ) {
             Text(
-                text = stringResource(R.string.stop_alerts),
+                text = stringResource(R.string.stop_alarm),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = pluralStringResource(R.plurals.auto_dismiss, secondsLeft, secondsLeft),
-            color = Color.White.copy(alpha = 0.8f),
-            style = MaterialTheme.typography.bodyLarge
-        )
     }
 }

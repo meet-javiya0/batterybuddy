@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.os.BatteryManager
 import android.os.Looper
+import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
 import com.batterybuddy.data.model.BatteryState
 import com.batterybuddy.notification.NotificationHelper
@@ -33,6 +34,9 @@ fun battery(level: Int, plugged: Boolean): BatteryState =
 fun isAlertPosted(): Boolean =
     shadowOf(app.getSystemService(NotificationManager::class.java))
         .getNotification(NotificationHelper.NOTIFICATION_ID_ALERT) != null
+
+/** The vibration repeats for as long as the alarm rings, so it stands in for the sound. */
+fun isRinging(): Boolean = shadowOf(app.getSystemService(Vibrator::class.java)).isVibrating
 
 /** Polls while running main-thread work, for results that also cross a background dispatcher. */
 fun waitUntil(what: String, condition: () -> Boolean) {

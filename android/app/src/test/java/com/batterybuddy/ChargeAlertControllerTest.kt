@@ -79,7 +79,7 @@ class ChargeAlertControllerTest {
 
         controller.onBatteryUpdate(battery(80, false))
         assertFalse(isAlertPosted())
-        assertFalse(alerts.isAlertActive.value)
+        assertFalse(alerts.isRinging.value)
 
         assertTrue(alertsAt(80))
     }
@@ -115,7 +115,8 @@ class ChargeAlertControllerTest {
         val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
         manager.setNotificationsEnabled(false)
         assertFalse(alertsAt(80))
-        assertEquals(false, alerts.isAlertActive.value)
+        assertEquals(false, alerts.isRinging.value)
+        assertFalse(isRinging())
 
         manager.setNotificationsEnabled(true)
         assertTrue(alertsAt(81))
